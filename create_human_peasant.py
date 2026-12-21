@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 RTS Human Peasant - Blender procedural starter
-Target: Blender 5.3.1 (v0.4.0 sculpted reference-guided prototype)
+Target: Blender 5.3.1 (v0.4.1 regional sculpt and detail audit)
 Creates:
   output/Human_Peasant.blend
   output/Human_Peasant.glb
@@ -81,7 +81,7 @@ def create_materials():
     "cap": make_material("Work cap", (0.48, 0.40, 0.29)),
     "metal": make_material("Axe steel", (0.23, 0.25, 0.28), roughness=0.49, metallic=0.68),
     "eye": make_material("Eyes", (0.025, 0.018, 0.012)),
-    "eye_white": make_material("Eye whites", (.43,.38,.30)),
+    "eye_white": make_material("Eye whites", (.57,.52,.43)),
     "iris": make_material("Brown iris", (.22,.10,.035)),
     "skin_shadow": make_material("Warm skin shadows", (.35,.16,.08)),
     "hair_light": make_material("Beard highlights", (.135,.062,.028)),
@@ -311,10 +311,20 @@ def build_character():
           (.42,.13,.15,0,shin),(.52,.16,.16,0,{thigh:.2,shin:.8}),(.60,.17,.17,0,knee),(.69,.19,.18,0,{thigh:.8,shin:.2}),(.81,.20,.19,.012,thigh),(.98,.21,.20,.01,thigh),(1.13,.19,.18,0,thigh)],'pants')
         rings_z('Leather boot shaft '+side,x,0,[(.10,.15,.17,0,foot),(.17,.155,.16,0,{foot:.8,shin:.2}),(.25,.14,.15,0,{foot:.3,shin:.7}),(.38,.15,.16,0,shin),(.47,.17,.18,0,shin)],'leather')
         rings_z('Folded boot cuff '+side,x,0,[(.39,.195,.20,0,shin),(.43,.20,.205,0,shin),(.53,.185,.19,0,shin),(.55,.17,.18,0,shin)],'leather_light')
-        ell('Boot toe '+side,(x,-.15,.13),(.19,.28,.135),'boots',foot)
-        box('Boot sole '+side,(x,-.12,.045),(.37,.51,.075),'sole',foot,.028)
-        for k in range(3):
-            box('Sole tread '+side+str(k),(x,-.29+k*.12,.013),(.32,.055,.022),'sole',foot,.005)
+        # Toe above the sole: prevent brown leather bleeding through the underside.
+        rings_z('Sculpted boot vamp '+side,x,-.115,[(.061,.176,.247,-.015,foot),(.091,.192,.265,-.015,foot),
+            (.145,.192,.264,-.014,foot),(.205,.174,.222,.004,foot),(.259,.132,.157,.055,foot),(.28,.105,.12,.06,foot)],'boots',32)
+        rings_z('Rounded boot outsole '+side,x,-.132,[(.009,.172,.247,0,foot),(.023,.192,.267,0,foot),
+            (.062,.195,.267,0,foot),(.078,.185,.257,0,foot)],'sole',36)
+        # Individual tread blocks are inset from the rounded outsole perimeter.
+        for k in range(7):
+            y=-.36+k*.076
+            half=.169*math.sqrt(max(.13,1-((y+.132)/.266)**2))
+            for j in [-1,1]:
+                box('Sole tread '+side+str(k)+str(j),(x+j*half*.52,y,.004),(half*.93,.061,.032),'sole',foot,.006)
+        for k in range(2):
+            pts=[(x+.17*math.cos(math.pi*j/24),-.13-.227*math.sin(math.pi*j/24)+.018*k,.155+.028*k+.012*math.sin(math.pi*j/24)) for j in range(25)]
+            path_tube('Curved vamp stitched seam '+side,pts,.007,'leather_light',foot)
         for k in range(2):
             box('Boot strap '+side+str(k),(x,-.20+k*.09,.235+k*.045),(.26,.052,.037),'leather_light',foot,.008)
         # Arms: continuous cream sleeve and exposed brawny forearm.
@@ -453,12 +463,12 @@ def build_character():
         ell('Ear',(sign*.207,.005,2.40),(.045,.06,.078),'skin','head')
         ell('Ear inner',(sign*.231,-.01,2.40),(.018,.035,.042),'skin_shadow','head',12)
         ell('Cheek',(sign*.119,-.151,2.362),(.076,.052,.051),'skin','head')
-        ell('Brow ridge',(sign*.080,-.172,2.479),(.080,.033,.037),'skin','head')
+        ell('Brow ridge',(sign*.080,-.160,2.484),(.077,.029,.029),'skin','head')
         ell('Temple',(sign*.166,-.095,2.43),(.037,.065,.061),'skin','head')
         ell('Eye socket',(sign*.083,-.176,2.448),(.052,.020,.018),'skin_shadow','head')
-        ell('Eye white',(sign*.083,-.190,2.448),(.032,.010,.009),'eye_white','head',16)
-        ell('Iris',(sign*.081,-.199,2.448),(.012,.005,.012),'iris','head',12)
-        ell('Pupil',(sign*.081,-.203,2.448),(.006,.003,.009),'eye','head',10)
+        ell('Eye white',(sign*.083,-.204,2.448),(.032,.010,.009),'eye_white','head',16)
+        ell('Iris',(sign*.081,-.214,2.448),(.012,.005,.012),'iris','head',12)
+        ell('Pupil',(sign*.081,-.218,2.448),(.006,.003,.009),'eye','head',10)
         path_tube('Upper eyelid',[(sign*.044,-.190,2.45),(sign*.082,-.201,2.458),(sign*.122,-.186,2.451)],.006,'skin_shadow','head')
         path_tube('Lower eyelid',[(sign*.045,-.188,2.442),(sign*.083,-.198,2.438),(sign*.122,-.184,2.444)],.0045,'skin','head')
         path_tube('Heavy brow',[(sign*.025,-.207,2.469),(sign*.077,-.214,2.497),(sign*.139,-.180,2.487)],.019,'hair','head')
@@ -509,11 +519,57 @@ def build_character():
     rod('Axe grip',(-.76,-.035,1.35),(-.83,-.036,1.18),.046,'leather_light','hand.R')
     blade=[(-.94,-.095,.95),(-1.02,-.095,1.045),(-1.17,-.095,1.015),(-1.22,-.095,.96),(-1.25,-.095,.81),(-1.35,-.095,.61),(-1.32,-.095,.53),(-1.25,-.095,.49),(-1.14,-.095,.60),(-1.06,-.095,.77),(-.94,-.095,.84)]
     plate('Forged axe blade',blade,.10,'metal','hand.R')
-    for yy,th in [(-.101,.006),(.005,.006)]:
+    for yy,th in [(-.107,.004),(.011,.004)]:
         plate('Sharpened axe bevel',[(-1.25,yy,.81),(-1.35,yy,.61),(-1.32,yy,.53),(-1.25,yy,.49),(-1.215,yy,.53),(-1.275,yy,.57),(-1.30,yy,.62),(-1.225,yy,.80)],th,'steel_edge','hand.R')
     box('Axe forged poll',(-1.047,-.045,.944),(.185,.135,.14),'metal','hand.R',.018)
     ell('Axe pin',(-1.00,-.104,.85),(.036,.015,.033),'gold','hand.R',12)
 
+
+def sculpt_surface_groups():
+    # Apply real Blender volume remeshing before generating UV and skin data.
+    # Only merge pieces that share the same rigid joint and surface material.
+    # This avoids destroying existing blended weights at elbows/knees.
+    report={}
+    def fuse(label,parts,mat,bone,voxel,ratio):
+        if len(parts)<2: raise RuntimeError('Missing sculpt parts: '+label)
+        names={o.name for o in parts}
+        keep=[o for o in PARTS if o.name not in names]
+        before=sum(len(o.data.vertices) for o in parts)
+        deselect_all()
+        for o in parts: o.select_set(True)
+        bpy.context.view_layer.objects.active=parts[0]
+        bpy.ops.object.join()
+        ob=bpy.context.object;ob.name=label
+        ob.data.remesh_voxel_size=voxel
+        ob.data.remesh_voxel_adaptivity=0.0
+        result=bpy.ops.object.voxel_remesh()
+        if 'FINISHED' not in result or len(ob.data.vertices)<100:
+            raise RuntimeError('Voxel remesh failed: '+label)
+        mod=ob.modifiers.new('Sculpt surface relaxation','SMOOTH')
+        mod.factor=.65;mod.iterations=4
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        # Limit the local polygon growth. This is not a whole-character remesh.
+        if ratio<1:
+            mod=ob.modifiers.new('Local sculpt decimation','DECIMATE')
+            mod.ratio=ratio
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+        ob.data.materials.clear();ob.data.materials.append(MAT[mat])
+        for p in ob.data.polygons: p.material_index=0;p.use_smooth=True
+        for g in list(ob.vertex_groups): ob.vertex_groups.remove(g)
+        g=ob.vertex_groups.new(name=bone)
+        g.add([v.index for v in ob.data.vertices],1.0,'REPLACE')
+        PARTS[:]=keep+[ob]
+        report[label]={'before_vertices':before,'after_vertices':len(ob.data.vertices),
+            'voxel_size':voxel,'bone':bone}
+        log('Sculpt '+label+': '+str(report[label]))
+    head_prefix=('Sculpted head','Cheek','Brow ridge','Temple','Nose bridge','Nose tip','Nose wing')
+    fuse('Unified sculpted facial skin',[o for o in PARTS if o.name.startswith(head_prefix)],
+         'skin','head',.010,.65)
+    for side in ('L','R'):
+        names=('Palm '+side,'Glove finger '+side,'Glove thumb '+side)
+        fuse('Unified leather glove '+side,[o for o in PARTS if o.name.startswith(names)],
+             'leather','hand.'+side,.008,.72)
+    return report
 
 def refine_proportions(armature):
     # Coordinate transformation is shared by mesh and skeleton.
@@ -582,6 +638,29 @@ def add_reference_details():
     # Reference-style large rear utility satchel, flap and steel clasp.
     box('Rear satchel flap',(.29,.217,1.33),(.22,.075,.14),'leather','pelvis',.018)
     box('Rear satchel clasp',(.29,.26,1.29),(.05,.023,.075),'metal','pelvis',.007)
+    # Actual rear emblem: centered gold diamond and curved ornamental chain.
+    plate('Back diamond',[(-.045,.280,1.97),(0,.274,2.045),(.045,.280,1.97),(0,.302,1.895)],.013,'gold','chest')
+    for sign in [-1,1]:
+        for j in range(3):
+            x=sign*(.052+.045*j); z=1.84+.028*j
+            plate('Back hanging gold ornament',[(x-.025,.292,z+.025),(x+.025,.292,z+.025),(x,.305,z-.035)],.013,'gold','chest')
+        path_tube('Back ornament curved chain',[(sign*.015,.302,1.856),(sign*.065,.300,1.856),
+            (sign*.115,.292,1.89),(sign*.163,.268,1.927)],.008,'gold','chest')
+        # Buckles on the rear suspenders.
+        x=sign*.264
+        box('Rear strap buckle',(x,.254,1.92),(.077,.045,.094),'metal','chest',.012)
+        box('Rear buckle leather inset',(x,.280,1.92),(.049,.012,.065),'leather','chest',.005)
+        # Nape locks visible below the hat, instead of a plain horizontal block.
+        for j in range(7):
+            x=sign*(.025+.024*j)
+            pts=[(x,.157,2.565),(x*1.04,.194-.028*j/6,2.49),
+                 (x*1.08,.187-.020*j/6,2.40),(x*1.12,.155-.014*j/6,2.33+.019*(j%2))]
+            path_tube('Visible nape lock',pts,.024,'hair','head')
+            path_tube('Nape lock accent',[(xx,yy+.018,zz) for xx,yy,zz in pts],.005,'hair_light','head')
+    # Stitch the outside edge of front satchel; metal buckle has a dark inset.
+    path_tube('Front pouch edge stitches',[(.184,-.326,1.39),(.184,-.326,1.14),(.39,-.326,1.14),(.39,-.326,1.39)],.005,'leather_light','pelvis')
+    box('Front pouch metal clasp',(.29,-.344,1.30),(.064,.023,.092),'metal','pelvis',.009)
+    box('Front pouch clasp inset',(.29,-.359,1.30),(.038,.009,.057),'leather','pelvis',.004)
     # Additional staggered rope loops and belt rivets.
     for k in range(2):
         pts=[(-.29+(.078+k*.013)*math.cos(t*2*math.pi/48),-.277-k*.018,1.23+(.155+k*.01)*math.sin(t*2*math.pi/48)) for t in range(49)]
@@ -900,7 +979,7 @@ def export_glb(mesh_obj, armature_obj):
         export_frame_step=1,
     )
 
-def validate_glb(path, blended_vertices, ground_report=None):
+def validate_glb(path, blended_vertices, ground_report=None, sculpt_report=None):
     # Inspect the actual exported GLB, rather than assuming export succeeded.
     with open(path, 'rb') as f:
         magic, version, length = struct.unpack('<4sII', f.read(12))
@@ -927,7 +1006,7 @@ def validate_glb(path, blended_vertices, ground_report=None):
     report = {
         'status': 'PASS' if passed else 'FAIL',
         'blender_version': bpy.app.version_string,
-        'asset_version': '0.4.0',
+        'asset_version': '0.4.1',
         'blended_vertices_in_blender': blended_vertices,
         'glb_bytes': os.path.getsize(path),
         'triangles': sum(data['accessors'][p['indices']]['count']//3 for m in data.get('meshes',[]) for p in m['primitives'] if 'indices' in p and p.get('mode',4)==4),
@@ -935,6 +1014,7 @@ def validate_glb(path, blended_vertices, ground_report=None):
         'normal_map_materials': sum('normalTexture' in m for m in data.get('materials',[])),
         'metalrough_map_materials': sum('metallicRoughnessTexture' in m.get('pbrMetallicRoughness',{}) for m in data.get('materials',[])),
         'ground_contact': ground_report,
+        'sculpt_regions': sculpt_report,
         'exported_vertices': sum(data['accessors'][p['attributes']['POSITION']]['count'] for m in data.get('meshes',[]) for p in m['primitives']),
         'all_primitives_have_skin_attributes': all('JOINTS_0' in p['attributes'] and 'WEIGHTS_0' in p['attributes'] for m in data.get('meshes',[]) for p in m['primitives']),
         'mesh_count': len(data.get('meshes', [])),
@@ -964,6 +1044,7 @@ def main():
     armature = create_armature()
     build_character()
     add_reference_details()
+    sculpt_report=sculpt_surface_groups()
     # Twist the axe about its shaft, exposing its blade in more than one view.
     from mathutils import Quaternion
     origin=Vector((-.76,-.035,1.37));axis=Vector((-.24,-.005,-.56)).normalized()
@@ -1017,7 +1098,7 @@ def main():
     # Export only the skinned mesh and armature; no camera/lights are included.
     export_glb(mesh_obj, armature)
     log("Exported GLB: " + GLB_PATH)
-    validate_glb(GLB_PATH, blended_vertices, ground_report)
+    validate_glb(GLB_PATH, blended_vertices, ground_report, sculpt_report)
     log("DONE. Structural checks passed. Check the output folder.")
 
 if __name__ == "__main__":

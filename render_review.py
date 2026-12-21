@@ -95,6 +95,30 @@ def main():
         if not p.is_file() or p.stat().st_size<100: raise RuntimeError('Missing render: '+name)
         files.append(p)
     report={'status':'RENDERED','source':src.name,'source_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'blender_version':bpy.app.version_string,'engine':'Cycles CPU','pose':'rest pose','views':[p.name for p in files],'bounds':[list(lo),list(hi)],'note':'Rendered actual source geometry; no artistic acceptance claimed.'}
+    # Dedicated optical close-ups, not crops of the full-body render.
+    # Coordinates are in Blender world space for this character's known rig.
+    closeups=[
+        ('face_front',(0,-1,0),(0,0,1),(0,0,2.39),.82),
+        ('face_profile',(-1,0,0),(0,0,1),(0,0,2.39),.84),
+        ('chest',(0,-1,0),(0,0,1),(0,0,1.84),1.45),
+        ('back_detail',(0,1,0),(0,0,1),(0,0,2.12),1.40),
+        ('belt_gear',(0,-1,0),(0,0,1),(0,0,1.29),1.40),
+        ('glove_left',(0,-1,0),(0,0,1),(0.88,0,1.32),.78),
+        ('axe_right',(0,-1,0),(0,0,1),(-1.29,0,.96),1.24),
+        ('boots',(0,-1,0),(0,0,1),(0,0,.40),1.18),
+        ('sole_detail',(0,0,-1),(0,1,0),(0,0,.1),1.42)]
+    sc.render.resolution_x=768;sc.render.resolution_y=768
+    sc.cycles.samples=max(a.samples,24)
+    detail_names=[]
+    for name,d,up,target,size in closeups:
+        q=camera_orientation(d,up);cam.rotation_quaternion=q
+        cam.location=Vector(target)+Vector(d).normalized()*span*4;cd.ortho_scale=size
+        filename='detail_'+name+'.png';sc.render.filepath=str(out/filename)
+        bpy.ops.render.render(write_still=True)
+        p=out/filename
+        if not p.is_file() or p.stat().st_size<100: raise RuntimeError('Missing detail render: '+filename)
+        files.append(p);detail_names.append(filename)
+    report['detail_views']=detail_names
     # Re-imported GLB action samples, not synthetic illustrations.
     expected=('Idle','Walk','Run','Attack','Chop','Mine','Build','Repair','Carry','Death')
     armatures=[o for o in sc.objects if o.type=='ARMATURE' and o.animation_data]
