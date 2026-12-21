@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 RTS Human Peasant - Blender procedural starter
-Target: Blender 5.3.1 (v0.3.0 reference-guided prototype)
+Target: Blender 5.3.1 (v0.3.1 reference-guided prototype)
 Creates:
   output/Human_Peasant.blend
   output/Human_Peasant.glb
@@ -75,13 +75,13 @@ def create_materials():
     "gold": make_material("Gold trim", (0.78, 0.48, 0.10), metallic=0.25),
     "leather": make_material("Leather - brown", (0.20, 0.095, 0.045)),
     "leather_light": make_material("Leather highlights", (0.34, 0.18, 0.075)),
-    "pants": make_material("Trousers - dark brown", (0.16, 0.105, 0.075)),
+    "pants": make_material("Trousers - dark brown", (0.105, 0.085, 0.068)),
     "boots": make_material("Boots", (0.095, 0.055, 0.035)),
-    "hair": make_material("Hair and beard", (.095, 0.041, 0.018)),
-    "cap": make_material("Work cap", (0.63, 0.49, 0.28)),
-    "metal": make_material("Axe steel", (0.42, 0.47, 0.52), roughness=0.35, metallic=0.72),
+    "hair": make_material("Hair and beard", (.075, 0.038, 0.021)),
+    "cap": make_material("Work cap", (0.48, 0.40, 0.29)),
+    "metal": make_material("Axe steel", (0.23, 0.25, 0.28), roughness=0.49, metallic=0.68),
     "eye": make_material("Eyes", (0.025, 0.018, 0.012)),
-    "eye_white": make_material("Eye whites", (.67,.63,.54)),
+    "eye_white": make_material("Eye whites", (.43,.38,.30)),
     "iris": make_material("Brown iris", (.22,.10,.035)),
     "skin_shadow": make_material("Warm skin shadows", (.35,.16,.08)),
     "hair_light": make_material("Beard highlights", (.135,.062,.028)),
@@ -90,7 +90,7 @@ def create_materials():
     "sole": make_material("Boot sole", (.045,.035,.028)),
     "rope": make_material("Hemp rope", (.48,.29,.095)),
     "wood": make_material("Axe ash wood", (.31,.15,.06)),
-    "steel_edge": make_material("Polished steel edge", (.65,.70,.74), .32,.8),
+    "steel_edge": make_material("Polished steel edge", (.40,.43,.46), .42,.75),
     }
 
 MAT = {}
@@ -310,11 +310,11 @@ def build_character():
         rings_z('Trouser and knee '+side,x,0,[
           (.42,.13,.15,0,shin),(.52,.16,.16,0,{thigh:.2,shin:.8}),(.60,.17,.17,0,knee),(.69,.19,.18,0,{thigh:.8,shin:.2}),(.81,.20,.19,.012,thigh),(.98,.21,.20,.01,thigh),(1.13,.19,.18,0,thigh)],'pants')
         rings_z('Leather boot shaft '+side,x,0,[(.10,.15,.17,0,foot),(.17,.155,.16,0,{foot:.8,shin:.2}),(.25,.14,.15,0,{foot:.3,shin:.7}),(.38,.15,.16,0,shin),(.47,.17,.18,0,shin)],'leather')
-        rings_z('Folded boot cuff '+side,x,0,[(.39,.17,.18,0,shin),(.43,.185,.19,0,shin),(.53,.185,.19,0,shin),(.55,.17,.18,0,shin)],'leather_light')
-        ell('Boot toe '+side,(x,-.15,.13),(.18,.28,.12),'boots',foot)
-        box('Boot sole '+side,(x,-.12,.045),(.35,.49,.075),'sole',foot,.028)
+        rings_z('Folded boot cuff '+side,x,0,[(.39,.195,.20,0,shin),(.43,.20,.205,0,shin),(.53,.185,.19,0,shin),(.55,.17,.18,0,shin)],'leather_light')
+        ell('Boot toe '+side,(x,-.15,.13),(.19,.28,.135),'boots',foot)
+        box('Boot sole '+side,(x,-.12,.045),(.37,.51,.075),'sole',foot,.028)
         for k in range(3):
-            box('Sole tread '+side+str(k),(x,-.29+k*.12,.013),(.30,.055,.022),'sole',foot,.005)
+            box('Sole tread '+side+str(k),(x,-.29+k*.12,.013),(.32,.055,.022),'sole',foot,.005)
         for k in range(2):
             box('Boot strap '+side+str(k),(x,-.20+k*.09,.235+k*.045),(.26,.052,.037),'leather_light',foot,.008)
         # Arms: continuous cream sleeve and exposed brawny forearm.
@@ -423,6 +423,13 @@ def build_character():
     for sign in [-1,1]:
         for i in range(4):
             ell('Laurel leaf',(sign*(.10+.012*i),-.263,1.64+.045*i),(.017,.009,.028),'gold','chest',10)
+    # Broader laurel wreath, with upward curved leaf arrangement.
+    for sign in [-1,1]:
+        for i in range(6):
+            angle=math.radians(22+i*11)
+            x=sign*(.14+.018*math.sin(angle))
+            z=1.64+.032*i
+            ell('Outer laurel leaf',(x,-.269,z),(.013,.008,.021),'gold','chest',10)
     # Conform each badge piece to the new chest depth, preserving its shape.
     for ob in PARTS[insignia_start:]:
         # All these vertices are already in world-space coordinates.
@@ -438,12 +445,12 @@ def build_character():
         ell('Ear inner',(sign*.231,-.01,2.40),(.018,.035,.042),'skin_shadow','head',12)
         ell('Cheek',(sign*.115,-.145,2.35),(.085,.052,.067),'skin','head')
         ell('Eye socket',(sign*.083,-.174,2.448),(.059,.024,.024),'skin_shadow','head')
-        ell('Eye white',(sign*.083,-.190,2.448),(.038,.011,.012),'eye_white','head',16)
+        ell('Eye white',(sign*.083,-.190,2.448),(.034,.010,.010),'eye_white','head',16)
         ell('Iris',(sign*.081,-.199,2.448),(.012,.005,.012),'iris','head',12)
         ell('Pupil',(sign*.081,-.203,2.448),(.006,.003,.009),'eye','head',10)
         path_tube('Upper eyelid',[(sign*.044,-.190,2.45),(sign*.082,-.201,2.458),(sign*.122,-.186,2.451)],.006,'skin_shadow','head')
         path_tube('Lower eyelid',[(sign*.045,-.188,2.442),(sign*.083,-.198,2.438),(sign*.122,-.184,2.444)],.0045,'skin','head')
-        path_tube('Heavy brow',[(sign*.025,-.204,2.48),(sign*.077,-.207,2.495),(sign*.139,-.175,2.484)],.017,'hair','head')
+        path_tube('Heavy brow',[(sign*.025,-.207,2.469),(sign*.077,-.214,2.497),(sign*.139,-.180,2.487)],.019,'hair','head')
         ell('Sideburn',(sign*.176,-.045,2.35),(.039,.07,.10),'hair','head')
     ell('Nose bridge',(0,-.182,2.418),(.037,.047,.071),'skin','head')
     ell('Nose tip',(0,-.226,2.371),(.049,.049,.035),'skin','head')
@@ -478,7 +485,11 @@ def refine_proportions(armature):
     def transform(p, leg=0.0):
         x,y,z=p
         body=max(0.0,min(1.0,(2.25-z)/.22))
-        return Vector((x*(1.075+.13*body)+leg*.055, y*(1.06+.12*body), z))
+        # Heavy boots, broader shoulder girdle and a slightly wider stance.
+        low=max(0.,min(1.,(.50-z)/.35))
+        shoulder=math.exp(-((z-1.86)/.29)**2)
+        return Vector((x*(1.075+.13*body+.055*shoulder)+leg*(.075+.025*low),
+                       y*(1.06+.12*body+.19*low+.09*shoulder), z))
     for ob in PARTS:
         for v in ob.data.vertices:
             leg=0.0
@@ -514,6 +525,28 @@ def add_reference_details():
         plate('Linen collar '+side,[(sign*.035,-.153,2.17),(sign*.16,-.148,2.17),(sign*.19,-.208,2.055),(sign*.085,-.214,2.015)],.018,'shirt','neck')
         # Back yoke detail.
         plate('Back yoke gold '+side,[(sign*.055,.242,1.955),(sign*.17,.236,1.955),(sign*.12,.265,1.89)],.012,'gold','chest')
+    # Curved shoulder strap bridges: join the front and rear suspenders over the garment.
+    for sign in [-1,1]:
+        pts=[(sign*(.205+.015*math.sin(t)), .135*math.cos(t), 2.034+.058*math.sin(t)) for t in [math.pi*i/20 for i in range(21)]]
+        path_tube('Shoulder leather bridge',pts,.028,'leather','chest')
+        path_tube('Shoulder gold piping',[(x+sign*.031,y,z+.008) for x,y,z in pts],.008,'gold','chest')
+        # Folded cuffs: angular low-profile ridge on the shin, rather than a smooth cylinder.
+        x=sign*.20
+        plate('Front boot cuff panel '+str(sign),[(x-.16,-.171,.53),(x+.16,-.171,.53),(x+.18,-.19,.39),(x-.17,-.19,.39)],.028,'leather','shin.'+('L' if sign==1 else 'R'))
+        # Dark hair locks behind the ear and along the nape.
+        for k in range(5):
+            xx=sign*(.09+k*.018)
+            path_tube('Nape hair lock',[(xx,.115,2.55),(xx*1.10,.147,2.48),(xx*1.18,.105,2.36+.01*(k%2))],.019,'hair','head')
+        # Subtle crease geometry follows the gloved hand.
+        side='L' if sign==1 else 'R'
+        for k in range(3):
+            xg=sign*(.705+k*.04)
+            path_tube('Glove knuckle seam',[(xg-.009,-.112,1.258),(xg,-.127,1.241),(xg+.009,-.111,1.226)],.0045,'leather_light','hand.'+side)
+    # Dark metal axe socket around the shaft, plus visible end grain.
+    rod('Forged axe socket',(-.943,-.04,.945),(-1.00,-.04,.803),.061,'metal','hand.R',.057)
+    # Reference-style large rear utility satchel, flap and steel clasp.
+    box('Rear satchel flap',(.29,.217,1.33),(.22,.075,.14),'leather','pelvis',.018)
+    box('Rear satchel clasp',(.29,.26,1.29),(.05,.023,.075),'metal','pelvis',.007)
     # Additional staggered rope loops and belt rivets.
     for k in range(2):
         pts=[(-.29+(.078+k*.013)*math.cos(t*2*math.pi/48),-.277-k*.018,1.23+(.155+k*.01)*math.sin(t*2*math.pi/48)) for t in range(49)]
@@ -803,7 +836,7 @@ def validate_glb(path, blended_vertices):
     report = {
         'status': 'PASS' if passed else 'FAIL',
         'blender_version': bpy.app.version_string,
-        'asset_version': '0.3.0',
+        'asset_version': '0.3.1',
         'blended_vertices_in_blender': blended_vertices,
         'glb_bytes': os.path.getsize(path),
         'triangles': sum(data['accessors'][p['indices']]['count']//3 for m in data.get('meshes',[]) for p in m['primitives'] if 'indices' in p and p.get('mode',4)==4),

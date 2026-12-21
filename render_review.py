@@ -46,7 +46,12 @@ def main():
     pts=[]
     for ob in meshes:
         ev=ob.evaluated_get(dg)
-        pts.extend(ev.matrix_world@Vector(v) for v in ev.bound_box)
+        # Use evaluated surface vertices; bound_box may include stale or padded bounds.
+        mesh=ev.to_mesh()
+        try:
+            pts.extend(ev.matrix_world@v.co for v in mesh.vertices)
+        finally:
+            ev.to_mesh_clear()
     lo=Vector([min(p[i] for p in pts) for i in range(3)])
     hi=Vector([max(p[i] for p in pts) for i in range(3)])
     center=(lo+hi)/2; span=max(hi-lo)
@@ -65,12 +70,19 @@ def main():
         lamp=bpy.data.objects.new(ld.name,ld);sc.collection.objects.link(lamp)
         lamp.location=center+Vector(xyz)*span;lamp.rotation_euler=(center-lamp.location).to_track_quat('-Z','Y').to_euler()
     cd=bpy.data.cameras.new('Review camera');cam=bpy.data.objects.new(cd.name,cd);sc.collection.objects.link(cam);sc.camera=cam
-    cd.type='ORTHO';cd.ortho_scale=max(span*1.2,radius*2.10);cd.clip_start=max(.0001,span*.0001);cd.clip_end=span*30
+    cd.type='ORTHO';cd.ortho_scale=span*1.18;cd.clip_start=max(.0001,span*.0001);cd.clip_end=span*30
     views=[('01_front',(0,-1,0),(0,0,1)),('02_back',(0,1,0),(0,0,1)),('03_left',(-1,0,0),(0,0,1)),('04_right',(1,0,0),(0,0,1)),('05_top',(0,0,1),(0,1,0)),('06_bottom',(0,0,-1),(0,1,0)),('07_front_three_quarter',(-1,-1,.35),(0,0,1)),('08_back_three_quarter',(1,1,.35),(0,0,1))]
     files=[]
     for name,d,up in views:
-        cam.location=center+Vector(d).normalized()*span*4
-        cam.rotation_mode='QUATERNION';cam.rotation_quaternion=camera_orientation(d,up)
+        q=camera_orientation(d,up)
+        inv=q.inverted()
+        projected=[inv@(p-center) for p in pts]
+        xmin,xmax=min(p.x for p in projected),max(p.x for p in projected)
+        ymin,ymax=min(p.y for p in projected),max(p.y for p in projected)
+        mid=center+q@Vector(((xmin+xmax)/2,(ymin+ymax)/2,0))
+        cd.ortho_scale=max(xmax-xmin,ymax-ymin)*1.16
+        cam.location=mid+Vector(d).normalized()*span*4
+        cam.rotation_mode='QUATERNION';cam.rotation_quaternion=q
         sc.render.filepath=str(out/(name+'.png'))
         print('[REVIEW] Rendering '+name,flush=True)
         bpy.ops.render.render(write_still=True)
@@ -78,6 +90,61 @@ def main():
         if not p.is_file() or p.stat().st_size<100: raise RuntimeError('Missing render: '+name)
         files.append(p)
     report={'status':'RENDERED','source':src.name,'source_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'blender_version':bpy.app.version_string,'engine':'Cycles CPU','pose':'rest pose','views':[p.name for p in files],'bounds':[list(lo),list(hi)],'note':'Rendered actual source geometry; no artistic acceptance claimed.'}
+    # Re-imported GLB action samples, not synthetic illustrations.
+    expected=('Idle','Walk','Run','Attack','Chop','Mine','Build','Repair','Carry','Death')
+    armatures=[o for o in sc.objects if o.type=='ARMATURE' and o.animation_data]
+    animation_report={}
+    if not armatures:
+        raise RuntimeError('No imported armature animation data')
+    arm=armatures[0]; ad=arm.animation_data
+    actions={}
+    for tr in ad.nla_tracks:
+        for st in tr.strips:
+            if st.action:
+                for name in expected:
+                    if tr.name==name or st.name==name or st.action.name==name or st.action.name.startswith(name+'_') or st.action.name.startswith(name+'.'):
+                        actions.setdefault(name,(st.action,getattr(st,'action_slot',None)))
+        tr.mute=True
+    for action in bpy.data.actions:
+        for name in expected:
+            if action.name==name or action.name.startswith(name+'_') or action.name.startswith(name+'.'):
+                actions.setdefault(name,(action,None))
+    arm.data.pose_position='POSE'
+    sc.render.resolution_x=320;sc.render.resolution_y=320;sc.cycles.samples=min(a.samples,8)
+    q=camera_orientation((-1,-2,.35),(0,0,1))
+    cam.rotation_quaternion=q
+    cd.ortho_scale=span*1.58
+    cam.location=center+Vector((-1,-2,.35)).normalized()*span*4
+    for name in expected:
+        if name not in actions:
+            raise RuntimeError('Missing imported action: '+name)
+        action,slot=actions[name]
+        ad.action=None
+        for pb in arm.pose.bones: pb.matrix_basis.identity()
+        ad.action=action
+        if slot is not None:
+            ad.action_slot=slot
+        elif hasattr(action,'slots') and len(action.slots):
+            ad.action_slot=action.slots[0]
+        start,end=map(float,action.frame_range)
+        if end<=start: raise RuntimeError('Empty action: '+name)
+        samples=[]; transforms=[]
+        fractions=(0,.33,.66,1) if name=='Death' else (0,.25,.5,.75)
+        for i,frac in enumerate(fractions):
+            frame=start+(end-start)*frac
+            sc.frame_set(math.floor(frame),subframe=frame-math.floor(frame))
+            bpy.context.view_layer.update()
+            transform=[float(v) for pb in arm.pose.bones for row in pb.matrix for v in row]
+            transforms.append(transform)
+            fname='anim_'+name+'_'+str(i+1)+'.png'
+            sc.render.filepath=str(out/fname)
+            bpy.ops.render.render(write_still=True)
+            files.append(out/fname);samples.append({'file':fname,'frame':frame})
+        variation=max(max(abs(a-b) for a,b in zip(transforms[0],p)) for p in transforms[1:])
+        if variation<1e-5: raise RuntimeError('No evaluated skeletal motion: '+name)
+        animation_report[name]={'action':action.name,'samples':samples,'max_matrix_change':variation,'status':'SAMPLED'}
+    report['animation_review']=animation_report
+    report['note']='Actual imported GLB rest-pose renders and sampled skeletal poses; visual quality and continuous motion still require review.'
     rp=out/'review_report.json';rp.write_text(json.dumps(report,indent=2),encoding='utf-8');files.append(rp)
     with zipfile.ZipFile(bundle,'w',zipfile.ZIP_DEFLATED) as z:
         for p in files: z.write(p,p.name)
