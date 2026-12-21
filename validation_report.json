@@ -1,10 +1,10 @@
 {
   "status": "PASS",
   "blender_version": "5.3.1",
-  "asset_version": "0.6.0",
+  "asset_version": "0.6.1",
   "blended_vertices_in_blender": 43644,
-  "glb_bytes": 16236020,
-  "triangles": 242596,
+  "glb_bytes": 54328324,
+  "triangles": 250788,
   "image_count": 53,
   "normal_map_materials": 17,
   "metalrough_map_materials": 17,
@@ -120,11 +120,15 @@
       }
     },
     "artist_anatomy": {
-      "source": "https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj",
-      "license": "CC0; MakeHuman hm08 base mesh, Data Collection AB / Joel Palmius / Jonas Hauquier (2020)",
+      "source": "https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data",
+      "license": "CC0; MakeHuman hm08 mesh and morph targets, Data Collection AB / Joel Palmius / Jonas Hauquier",
       "head_faces": 4222,
       "hand_faces_each": 1638,
       "eyes": "one anatomical eyeball per socket, iris and pupil painted, eyebrows painted on skin"
+    },
+    "regional_paint": {
+      "method": "six position-dependent material projections; seam, fold, hair-flow and wear masks",
+      "CC0_scans": {}
     },
     "authoring_stage_renders": [
       "stage_01_connected_body.png",
@@ -132,7 +136,7 @@
       "stage_03_body_and_clothing.png"
     ]
   },
-  "exported_vertices": 161273,
+  "exported_vertices": 167760,
   "all_primitives_have_skin_attributes": true,
   "mesh_count": 1,
   "material_count": 19,
