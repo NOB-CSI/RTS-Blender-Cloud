@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 RTS Human Peasant - Blender procedural starter
-Target: Blender 5.3.1 (v0.2.1 visual refinement prototype)
+Target: Blender 5.3.1 (v0.3.0 reference-guided prototype)
 Creates:
   output/Human_Peasant.blend
   output/Human_Peasant.glb
@@ -231,7 +231,12 @@ def loft(name, start, end, sections, material, n=20, smooth=True):
         center=a+(b-a)*t+Vector(offset)
         for j in range(n):
             theta=2*math.pi*j/n
-            verts.append(tuple(center+u*(rx*math.cos(theta))+v*(ry*math.sin(theta))))
+            # Add subtle asymmetric folds to cloth and leather without changing rig weights.
+            ripple=0.0
+            if any(k in name for k in ('Trouser and knee','Leather boot shaft','Rolled shirt sleeve','Arm muscles','Leather glove cuff')):
+                amp=.045 if material in ('pants','shirt','leather') else .022
+                ripple=amp*(.55*math.sin(5*theta+9*t)+.30*math.sin(9*theta-16*t)+.15*math.cos(3*theta+22*t))
+            verts.append(tuple(center+u*(rx*(1+ripple)*math.cos(theta))+v*(ry*(1+ripple)*math.sin(theta))))
             weights.append(group)
     for k in range(len(sections)-1):
         for j in range(n):
@@ -468,6 +473,105 @@ def build_character():
     ell('Axe pin',(-1.00,-.104,.85),(.036,.015,.033),'gold','hand.R',12)
 
 
+def refine_proportions(armature):
+    # Coordinate transformation is shared by mesh and skeleton.
+    def transform(p, leg=0.0):
+        x,y,z=p
+        body=max(0.0,min(1.0,(2.25-z)/.22))
+        return Vector((x*(1.075+.13*body)+leg*.055, y*(1.06+.12*body), z))
+    for ob in PARTS:
+        for v in ob.data.vertices:
+            leg=0.0
+            for g in v.groups:
+                name=ob.vertex_groups[g.group].name
+                if name.startswith(('thigh.','shin.','foot.')):
+                    leg+=g.weight*(1 if name.endswith('.L') else -1)
+            v.co=transform(v.co,leg)
+        ob.data.update()
+    activate(armature)
+    bpy.ops.object.mode_set(mode='EDIT')
+    for b in armature.data.edit_bones:
+        leg=(1 if b.name.endswith('.L') else -1) if b.name.startswith(('thigh.','shin.','foot.')) else 0
+        b.head=transform(b.head.copy(),leg)
+        b.tail=transform(b.tail.copy(),leg)
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+def add_reference_details():
+    # Separate layered seams, buckles, folded cuffs and collar.
+    for side,sign in [('L',1),('R',-1)]:
+        shin='shin.'+side; foot='foot.'+side; thigh='thigh.'+side
+        x=sign*.20
+        for j in range(2):
+            pts=[(x+.184*math.cos(t*math.pi/12),.188*math.sin(t*math.pi/12),.43+j*.075+.011*math.cos(t*math.pi/6)) for t in range(25)]
+            path_tube('Boot cuff stitching '+side+str(j),pts,.006,'leather',shin)
+        for j in range(3):
+            z=.73+j*.104
+            pts=[(x+(.178+.014*j/2)*math.cos(t*math.pi/18),(.169+.012*j/2)*math.sin(t*math.pi/18)-.008,z+.018*math.sin(t*math.pi/9+side.count('L'))) for t in range(19,36)]
+            path_tube('Trouser fold '+side+str(j),pts,.010,'pants',thigh)
+        # Heel and toe seam, solid strap buckle.
+        path_tube('Boot toe seam '+side,[(x+.158*math.cos(t*math.pi/20),-.15-.259*math.sin(t*math.pi/20),.155) for t in range(21)],.008,'leather_light',foot)
+        # Collar tips over the tabard (front).
+        plate('Linen collar '+side,[(sign*.035,-.153,2.17),(sign*.16,-.148,2.17),(sign*.19,-.208,2.055),(sign*.085,-.214,2.015)],.018,'shirt','neck')
+        # Back yoke detail.
+        plate('Back yoke gold '+side,[(sign*.055,.242,1.955),(sign*.17,.236,1.955),(sign*.12,.265,1.89)],.012,'gold','chest')
+    # Additional staggered rope loops and belt rivets.
+    for k in range(2):
+        pts=[(-.29+(.078+k*.013)*math.cos(t*2*math.pi/48),-.277-k*.018,1.23+(.155+k*.01)*math.sin(t*2*math.pi/48)) for t in range(49)]
+        path_tube('Extra hemp coil '+str(k),pts,.013,'rope','pelvis')
+    for sign in [-1,1]:
+        for i in range(3):
+            ell('Belt rivet',(sign*(.115+i*.048),-.261,1.421),(.014,.009,.014),'metal','pelvis',10)
+
+def add_surface_textures(mesh):
+    # Deterministic, generated (not reference-image projected) base-color maps.
+    # Box-projected UVs work on all procedural meshes, including custom lofts.
+    uv=mesh.data.uv_layers.new(name='RTS_Surface_UV')
+    mesh.data.uv_layers.active=uv
+    for poly in mesh.data.polygons:
+        normal=poly.normal
+        axis=max(range(3),key=lambda i:abs(normal[i]))
+        axes=[i for i in range(3) if i!=axis]
+        for li in poly.loop_indices:
+            co=mesh.data.vertices[mesh.data.loops[li].vertex_index].co
+            uv.data[li].uv=(co[axes[0]]*1.65,co[axes[1]]*1.65)
+    uv.active_render=True
+    kinds={'skin':'skin','shirt':'fabric','shirt_shadow':'fabric','blue':'fabric','blue_light':'fabric','pants':'fabric','leather':'leather','leather_light':'leather','boots':'leather','cap':'fabric','cap_shadow':'fabric','hair':'hair','hair_light':'hair','rope':'fiber','wood':'wood','metal':'metal','steel_edge':'metal','gold':'metal','sole':'leather'}
+    N=256
+    for key,kind in kinds.items():
+        mat=MAT[key]
+        bsdf=mat.node_tree.nodes.get('Principled BSDF')
+        base=tuple(bsdf.inputs['Base Color'].default_value[:3])
+        # The image is in sRGB, whereas Blender material factors are linear.
+        def srgb(c): return 12.92*c if c<=.0031308 else 1.055*c**(1/2.4)-.055
+        pix=[]
+        for j in range(N):
+            v=j/N
+            for i in range(N):
+                u=i/N
+                wave=.55*math.sin(2*math.pi*(3*u+2*v))+.35*math.cos(2*math.pi*(7*u-5*v))+.2*math.sin(2*math.pi*(13*u+9*v))
+                hashv=(((i*73856093)^(j*19349663))&255)/255.0-.5
+                if kind=='fabric':
+                    tone=1+.105*wave+.045*math.sin(2*math.pi*64*u)*math.cos(2*math.pi*64*v)+.045*hashv
+                elif kind in ('hair','fiber','wood'):
+                    tone=1+.11*wave+.095*math.sin(2*math.pi*(24*u+2*v)+.8*math.sin(2*math.pi*3*v))+.04*hashv
+                elif kind=='metal':
+                    tone=1+.09*wave+.05*math.cos(2*math.pi*(28*u+v))+.04*hashv
+                elif kind=='skin':
+                    tone=1+.09*wave+.035*hashv
+                else:
+                    tone=1+.16*wave+.075*hashv+.025*math.sin(2*math.pi*(37*u+41*v))
+                pix.extend([srgb(max(0,min(1,c*tone))) for c in base]+[1.0])
+        image=bpy.data.images.new('RTS_'+key+'_basecolor',width=N,height=N,alpha=False)
+        image.colorspace_settings.name='sRGB'
+        image.pixels.foreach_set(pix)
+        image.update()
+        image.pack()
+        node=mat.node_tree.nodes.new('ShaderNodeTexImage')
+        node.image=image
+        node.extension='REPEAT'
+        mat.node_tree.links.new(node.outputs['Color'],bsdf.inputs['Base Color'])
+    log('Generated and packed '+str(len(kinds))+' base-color texture maps')
+
 def join_and_skin(armature):
     if not PARTS:
         raise RuntimeError("No character mesh parts were created.")
@@ -563,63 +667,76 @@ def create_action(armature_obj, name, keyframes):
         pass
     return action
 
+REQUIRED_CLIPS=('Idle','Walk','Run','Attack','Chop','Mine','Build','Repair','Carry','Death')
+
 def build_animations(armature_obj):
-    # Small breathing motion. Frame 25 matches frame 1 for a loop.
-    create_action(armature_obj, "Idle", [
-        (1,  {"chest": {"rot": (0.00, 0.00, 0.00)}}),
-        (13, {"chest": {"rot": (0.025, 0.00, 0.00)},
-              "head": {"rot": (-0.015, 0.00, 0.00)}}),
-        (25, {"chest": {"rot": (0.00, 0.00, 0.00)}}),
-    ])
-
-    # Walk cycle: opposite arm/leg swing, 24-frame loop.
-    walk_keys = []
-    phases = [
-        (1,  0.50),
-        (7,  0.00),
-        (13, -0.50),
-        (19, 0.00),
-        (25, 0.50),
-    ]
-    for frame, swing in phases:
-        walk_keys.append((frame, {
-            "thigh.L": {"rot": (swing, 0.0, 0.0)},
-            "thigh.R": {"rot": (-swing, 0.0, 0.0)},
-            "shin.L": {"rot": (max(0.0, -swing) * 0.8, 0.0, 0.0)},
-            "shin.R": {"rot": (max(0.0, swing) * 0.8, 0.0, 0.0)},
-            "upper_arm.L": {"rot": (-swing * 0.65, 0.0, 0.0)},
-            "upper_arm.R": {"rot": (swing * 0.65, 0.0, 0.0)},
-            "forearm.L": {"rot": (-0.12, 0.0, 0.0)},
-            "forearm.R": {"rot": (-0.12, 0.0, 0.0)},
-            # Root bone local Y follows the armature vertical Z axis.
-            "root": {"loc": (0.0, 0.025 if frame in (7, 19) else 0.0, 0.0)},
-        }))
-    create_action(armature_obj, "Walk", walk_keys)
-
-    # A simple overhead/diagonal axe swing. This is a first-pass placeholder
-    # and should later be refined to match the final in-game combat style.
-    create_action(armature_obj, "Attack", [
-        (1,  {"upper_arm.R": {"rot": (-0.15, 0.0, 0.0)},
-              "forearm.R": {"rot": (-0.15, 0.0, 0.0)}}),
-        (6,  {"upper_arm.R": {"rot": (-1.00, 0.0, -0.12)},
-              "forearm.R": {"rot": (-0.65, 0.0, 0.0)},
-              "chest": {"rot": (0.0, 0.0, -0.12)}}),
-        (10, {"upper_arm.R": {"rot": (0.65, 0.0, 0.10)},
-              "forearm.R": {"rot": (0.25, 0.0, 0.0)},
-              "chest": {"rot": (0.0, 0.0, 0.20)}}),
-        (15, {"upper_arm.R": {"rot": (-0.35, 0.0, -0.05)},
-              "forearm.R": {"rot": (-0.20, 0.0, 0.0)}}),
-        (22, {"upper_arm.R": {"rot": (0.0, 0.0, 0.0)},
-              "forearm.R": {"rot": (0.0, 0.0, 0.0)},
-              "chest": {"rot": (0.0, 0.0, 0.0)}}),
-    ])
-
-    # Leave the armature on the Idle action for convenient preview.
-    if armature_obj.animation_data:
-        idle = bpy.data.actions.get("Idle")
-        if idle:
-            armature_obj.animation_data.action = idle
-            ensure_action_slot(armature_obj, idle)
+    # Authored in-place skeletal motion. Rotations below are local bone axes.
+    def pose(**kw):
+        out={}
+        for k,val in kw.items():
+            name=k.replace('_L','.L').replace('_R','.R')
+            if name=='height': out['root']={'loc':(0.0,float(val),0.0)}
+            else: out[name]={'rot':tuple(math.radians(a) for a in val)}
+        return out
+    def clip(name, items, loop=False):
+        if loop: items=items+[(items[-1][0]+(items[1][0]-items[0][0]),items[0][1])]
+        create_action(armature_obj,name,items)
+    def gait(name,duration,amp,knee,arm_amp,bob,lean,carry=False):
+        keys=[]
+        for i in range(9):
+            t=i/8; ph=2*math.pi*t
+            a=math.cos(ph); l=max(0,math.sin(ph)); r=max(0,-math.sin(ph))
+            frame=1+round(duration*t)
+            p=pose(thigh_L=(amp*a,0,0),thigh_R=(-amp*a,0,0),
+                shin_L=(-knee*l,0,0),shin_R=(-knee*r,0,0),
+                foot_L=(knee*l*.35-amp*a*.18,0,0),foot_R=(knee*r*.35+amp*a*.18,0,0),
+                pelvis=(0,5*a,2*a),spine=(lean,-3*a,0),chest=(0,-4*a,-2*a),
+                head=(-lean*.5,2*a,0),
+                upper_arm_L=((-22 if carry else -arm_amp*a),0,0),
+                upper_arm_R=((-22 if carry else arm_amp*a*.65),0,0),
+                forearm_L=((-52 if carry else -14-12*r),0,0),
+                forearm_R=((-52 if carry else -18-8*l),0,0),
+                height=bob*(1-math.cos(2*ph))*.5)
+            keys.append((frame,p))
+        keys[-1]=(keys[-1][0],keys[0][1])
+        create_action(armature_obj,name,keys)
+    clip('Idle',[(1,pose(upper_arm_L=(0,0,2),upper_arm_R=(0,0,-2))),
+        (13,pose(chest=(2,2,0),spine=(1,0,0),head=(-2,-2,0),forearm_R=(-4,0,0),height=.008)),
+        (25,pose(chest=(-1,-2,0),head=(1,2,0),forearm_L=(-3,0,0)))],True)
+    gait('Walk',24,27,43,22,.022,2)
+    gait('Run',16,43,65,38,.055,9)
+    gait('Carry',28,20,31,12,.014,4,True)
+    neutral=pose()
+    wind=pose(pelvis=(0,-12,0),spine=(-6,-9,0),chest=(-9,-20,0),head=(4,10,0),
+        upper_arm_R=(-110,0,-16),forearm_R=(-53,0,0),hand_R=(8,0,0),
+        upper_arm_L=(-30,0,13),forearm_L=(-24,0,0),thigh_L=(10,0,0),thigh_R=(-7,0,0),shin_L=(-17,0,0),height=-.025)
+    hit=pose(pelvis=(5,10,0),spine=(14,12,0),chest=(18,20,0),head=(-5,-6,0),
+        upper_arm_R=(40,0,12),forearm_R=(18,0,0),hand_R=(-8,0,0),
+        upper_arm_L=(12,0,-6),forearm_L=(-25,0,0),thigh_L=(17,0,0),thigh_R=(6,0,0),shin_L=(-25,0,0),shin_R=(-15,0,0),height=-.075)
+    clip('Attack',[(1,neutral),(5,wind),(9,hit),(12,hit),(17,pose(chest=(5,3,0),upper_arm_R=(10,0,0),forearm_R=(-18,0,0))),(23,neutral)])
+    clip('Chop',[(1,neutral),(8,wind),(14,hit),(17,pose(chest=(14,18,0),upper_arm_R=(25,0,8),forearm_R=(12,0,0),height=-.05)),(22,neutral),(29,neutral)])
+    mine_wind=pose(spine=(-4,0,0),chest=(-12,-6,0),upper_arm_R=(-125,0,-7),forearm_R=(-60,0,0),upper_arm_L=(-35,0,0),forearm_L=(-32,0,0),thigh_L=(12,0,0),shin_L=(-18,0,0),height=-.03)
+    mine_hit=pose(spine=(21,0,0),chest=(24,8,0),head=(-8,0,0),upper_arm_R=(50,0,0),forearm_R=(12,0,0),upper_arm_L=(20,0,0),forearm_L=(-32,0,0),thigh_L=(28,0,0),thigh_R=(22,0,0),shin_L=(-35,0,0),shin_R=(-30,0,0),height=-.13)
+    clip('Mine',[(1,neutral),(9,mine_wind),(15,mine_hit),(19,mine_hit),(27,neutral),(33,neutral)])
+    for name,low in [('Build',False),('Repair',True)]:
+        frames=[]
+        for i in range(7):
+            t=i/6; swing=math.sin(2*math.pi*t)
+            frames.append((1+i*4,pose(spine=(12 if low else 5,0,0),chest=(8,-5+5*swing,0),
+                head=(-4,3*swing,0),upper_arm_R=(-45-28*swing,0,-8),forearm_R=(-42+24*swing,0,0),
+                upper_arm_L=(-28,0,8),forearm_L=(-50,0,0),
+                thigh_L=(22 if low else 8,0,0),thigh_R=(16 if low else 8,0,0),
+                shin_L=(-32 if low else -14,0,0),shin_R=(-26 if low else -14,0,0),height=-.12 if low else -.035)))
+        frames[-1]=(frames[-1][0],frames[0][1])
+        clip(name,frames)
+    clip('Death',[(1,neutral),
+        (8,pose(chest=(-14,0,8),head=(-16,0,0),upper_arm_L=(-45,0,15),upper_arm_R=(-25,0,-15),thigh_L=(12,0,0),shin_L=(-25,0,0),height=-.07)),
+        (17,pose(root=(-44,0,0),pelvis=(0,0,6),chest=(-12,0,0),thigh_L=(12,0,0),thigh_R=(25,0,0),shin_L=(-22,0,0),shin_R=(-28,0,0),upper_arm_L=(-45,0,15),upper_arm_R=(-15,0,-22))),
+        (29,pose(root=(-86,0,0),head=(4,0,9),upper_arm_L=(-15,0,22),upper_arm_R=(8,0,-18),forearm_L=(-15,0,0),forearm_R=(-18,0,0),thigh_L=(3,0,0),shin_L=(-8,0,0))),
+        (41,pose(root=(-86,0,0),head=(4,0,9),upper_arm_L=(-15,0,22),upper_arm_R=(8,0,-18),forearm_L=(-15,0,0),forearm_R=(-18,0,0),thigh_L=(3,0,0),shin_L=(-8,0,0)))])
+    ad=armature_obj.animation_data
+    ad.action=bpy.data.actions.get('Idle')
+    ensure_action_slot(armature_obj,ad.action)
 
 # ---------------------------------------------------------------------------
 # Export and save
@@ -679,13 +796,14 @@ def validate_glb(path, blended_vertices):
                 for a in animations}
     skinned_mesh = any('skin' in n and 'mesh' in n for n in nodes)
     passed = bool(data.get('meshes') and skinned_mesh and len(joints) >= 18
-                  and all(animated.get(name, 0) > 0 for name in ('Idle','Walk','Attack'))
+                  and all(animated.get(name, 0) > 0 for name in REQUIRED_CLIPS)
                   and all('JOINTS_0' in p['attributes'] and 'WEIGHTS_0' in p['attributes']
                           for m in data.get('meshes',[]) for p in m['primitives']))
+    passed = passed and len(data.get('images',[])) >= 10 and set(REQUIRED_CLIPS).issubset(clip_names)
     report = {
         'status': 'PASS' if passed else 'FAIL',
         'blender_version': bpy.app.version_string,
-        'asset_version': '0.2.1',
+        'asset_version': '0.3.0',
         'blended_vertices_in_blender': blended_vertices,
         'glb_bytes': os.path.getsize(path),
         'triangles': sum(data['accessors'][p['indices']]['count']//3 for m in data.get('meshes',[]) for p in m['primitives'] if 'indices' in p and p.get('mode',4)==4),
@@ -718,7 +836,10 @@ def main():
     MAT.update(create_materials())
     armature = create_armature()
     build_character()
+    add_reference_details()
+    refine_proportions(armature)
     mesh_obj = join_and_skin(armature)
+    add_surface_textures(mesh_obj)
     names={b.name for b in armature.data.bones}
     blended_vertices=0
     for vert in mesh_obj.data.vertices:
@@ -736,7 +857,7 @@ def main():
     scene = bpy.context.scene
     scene.render.fps = 24
     scene.frame_start = 1
-    scene.frame_end = 25
+    scene.frame_end = 49
     scene.frame_set(1)
 
     # Set a useful material-colored view for opening the saved project.
