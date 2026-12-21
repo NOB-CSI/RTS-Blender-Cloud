@@ -8,6 +8,9 @@ on:
       - 'create_human_peasant.py'
       - 'render_review.py'
       - 'make_contact_sheet.py'
+      - 'reference_compare.py'
+      - 'assets/reference_silhouettes_96.json'
+      - 'docs/**'
       - '.github/workflows/blender-cloud.yml'
 
 concurrency:
@@ -63,13 +66,14 @@ jobs:
           set -euo pipefail
           blender --background --factory-startup --python-exit-code 1 --python render_review.py -- --input output/Human_Peasant.glb --size 512 --samples 16 2>&1 | tee output/render_log.txt
 
-      - name: Compose preview contact sheet
+      - name: Compose preview and compare reference silhouettes
         shell: bash
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/preview-venv"
           "$RUNNER_TEMP/preview-venv/bin/pip" install 'Pillow>=11,<14'
           "$RUNNER_TEMP/preview-venv/bin/python" make_contact_sheet.py
+          "$RUNNER_TEMP/preview-venv/bin/python" reference_compare.py --root output/Human_Peasant_review --reference assets/reference_silhouettes_96.json --out output/reference_comparison
           printf 'source_commit=%s\nrun_id=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > output/source.txt
           test -s output/preview_8_views.jpg
 
@@ -86,6 +90,8 @@ jobs:
             output/render_log.txt
             output/Human_Peasant_review/
             output/preview_8_views.jpg
+            output/reference_comparison.json
+            output/reference_silhouette_overlay.jpg
             output/source.txt
           retention-days: 7
           if-no-files-found: warn
@@ -131,12 +137,14 @@ jobs:
             git -C "$target" switch --orphan "preview-output-${GITHUB_RUN_ID}"
           fi
           cp "$RUNNER_TEMP/blender-preview/preview_8_views.jpg" "$target/"
+          cp "$RUNNER_TEMP/blender-preview/reference_comparison.json" "$target/"
+          cp "$RUNNER_TEMP/blender-preview/reference_silhouette_overlay.jpg" "$target/"
           cp "$RUNNER_TEMP/blender-preview/validation_report.json" "$target/"
           cp "$RUNNER_TEMP/blender-preview/Human_Peasant_review/review_report.json" "$target/"
           cp "$RUNNER_TEMP/blender-preview/source.txt" "$target/"
           git -C "$target" config user.name 'github-actions[bot]'
           git -C "$target" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git -C "$target" add preview_8_views.jpg validation_report.json review_report.json source.txt
+          git -C "$target" add preview_8_views.jpg reference_comparison.json reference_silhouette_overlay.jpg validation_report.json review_report.json source.txt
           if ! git -C "$target" diff --cached --quiet; then
             git -C "$target" commit -m "Preview for run ${GITHUB_RUN_NUMBER} (${GITHUB_SHA:0:7})"
           fi
