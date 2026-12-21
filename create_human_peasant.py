@@ -291,10 +291,10 @@ def path_tube(name, points, radius, mat, bone):
 
 
 
-def tapered_path_tube(name, points, radii, mat, bone):
+def tapered_path_tube(name, points, radii, mat, bone, radius=.004):
     """A real tapered curve strand converted to a GLB-safe mesh."""
     if len(points) != len(radii) or len(points) < 2: raise ValueError("Tapered strand requires matching points/radii")
-    cv=bpy.data.curves.new(name,'CURVE');cv.dimensions='3D';cv.bevel_depth=1.0;cv.bevel_resolution=3;cv.resolution_u=12;cv.use_fill_caps=True
+    cv=bpy.data.curves.new(name,'CURVE');cv.dimensions='3D';cv.bevel_depth=radius;cv.bevel_resolution=3;cv.resolution_u=12;cv.use_fill_caps=True
     spl=cv.splines.new('POLY');spl.points.add(len(points)-1)
     for p,xyz,r in zip(spl.points,points,radii):p.co=(*xyz,1);p.radius=float(r)
     ob=bpy.data.objects.new(name,cv);bpy.context.collection.objects.link(ob);activate(ob);bpy.ops.object.convert(target='MESH')
@@ -366,7 +366,7 @@ def build_character():
         (1.82,.478,.291,0,'chest'),(1.94,.456,.265,.007,'chest'),
         (2.035,.370,.220,.012,'chest'),(2.10,.218,.155,.004,mix('chest','neck',.65)),
         (2.18,.135,.122,0,'neck'),(2.22,.140,.125,-.008,mix('neck','head',.70)),
-        (2.245,.176,.146,-.025,'head'),(2.28,.202,.168,-.018,'head'),
+        (2.245,.176,.146,-.025,'head',.005),(2.28,.202,.168,-.018,'head'),
         (2.32,.223,.181,-.008,'head'),(2.36,.232,.190,0,'head'),
         (2.40,.224,.189,.003,'head'),(2.44,.218,.187,.003,'head'),
         (2.47,.223,.186,.003,'head'),(2.50,.218,.182,.004,'head'),
@@ -726,7 +726,7 @@ def build_character():
         for j in range(21):
             t=j/20;x=sign*(.105+.070*math.sin(t*math.pi*.78));z=1.675+.255*t
             branch.append(tuple(fit((x,-.55,z),.020)))
-        tapered_path_tube('Laurel branch raised thread '+str(sign),branch,[.65+.35*math.sin(math.pi*j/20) for j in range(21)],'gold','chest')
+        tapered_path_tube('Laurel branch raised thread '+str(sign),branch,[.65+.35*math.sin(math.pi*j/20) for j in range(21)],'gold','chest',.004)
         for j,t in enumerate((.12,.25,.38,.51,.64,.77,.90)):
             cx=sign*(.105+.070*math.sin(t*math.pi*.78));cz=1.675+.255*t;lean=sign*(.025 if j%2==0 else -.025)
             leaf=[(cx-sign*.009,cz-.018),(cx+lean*.45-sign*.014,cz-.006),(cx+lean,cz+.021),(cx+lean*.38+sign*.014,cz+.010),(cx+sign*.010,cz-.004)]
@@ -795,7 +795,7 @@ def build_character():
         p=hv[i];a=math.atan2(p.x,p.y-.025)
         d=.024+.006*math.cos(21*a+5*p.z)+.004*math.sin(37*a+15*p.z)
         v=p+(p-center).normalized()*d;v.z=min(v.z,2.565);hverts.append(v)
-    ob=refined('Connected sculpted scalp and nape',hverts,[[hm[i] for i in q] for q in hf],'hair','head')
+    ob=refined('Connected sculpted scalp and nape',hverts,[[hm[i] for i in q] for q in hf],'hair','head',.007)
     activate(ob);mod=ob.modifiers.new('Hair volume','SOLIDIFY');mod.thickness=.008;mod.thickness_clamp=.7;bpy.ops.object.modifier_apply(modifier=mod.name)
     # Face-conforming beard volume with a curved cheek line and tapered chin.
     facial_bvh=BVHTree.FromPolygons([v.co.copy() for v in headob.data.vertices],[tuple(p.vertices) for p in headob.data.polygons])
@@ -829,7 +829,7 @@ def build_character():
         tapered_path_tube('Individual beard lock '+str(k),pts,[.20,.65,1,.88,.62,.32,.02],'hair_light' if k%4==0 else 'hair','head')
     for sign in (-1,1):
         moustache=[(sign*.010,-.265,2.352),(sign*.042,-.277,2.365),(sign*.080,-.270,2.357),(sign*.116,-.247,2.337),(sign*.133,-.230,2.321)]
-        tapered_path_tube('Swept moustache '+str(sign),moustache,[.10,1,.92,.55,.02],'hair_light','head')
+        tapered_path_tube('Swept moustache '+str(sign),moustache,[.10,1,.92,.55,.02],'hair_light','head',.006)
         sideburn=[(sign*.157,-.030,2.475),(sign*.175,-.050,2.438),(sign*.177,-.072,2.393),(sign*.164,-.091,2.352)]
         tapered_path_tube('Layered sideburn '+str(sign),sideburn,[.15,1,.75,.03],'hair','head')
     cap=rings_z('Tailored work cap',0,.004,[(2.515,.235,.208,0,'head'),(2.54,.257,.222,0,'head'),
@@ -872,11 +872,11 @@ def build_character():
         activate(ob);mod=ob.modifiers.new('Knee panel soft bevel','BEVEL');mod.width=.012;mod.segments=3;bpy.ops.object.modifier_apply(modifier=mod.name)
         stitch_dashes('Knee panel stitch '+side,patch+[patch[0]],.022,.010,.0018,'thread','shin.'+side)
         outer=[(sign*.455,-.15,1.13),(sign*.470,-.16,.96),(sign*.450,-.17,.79),(sign*.420,-.18,.64)]
-        tapered_path_tube('Trouser outer seam '+side,outer,[.25,1,1,.25],'leather_light','thigh.'+side)
+        tapered_path_tube('Trouser outer seam '+side,outer,[.25,1,1,.25],'leather_light','thigh.'+side,.0025)
         cuff=[(sign*.331+.196*math.cos(2*math.pi*j/80),.205*math.sin(2*math.pi*j/80),.505) for j in range(81)]
         stitch_dashes('Boot cuff stitching '+side,cuff,.024,.010,.0017,'thread','shin.'+side)
         shaft=[(sign*.331,-.142,.43),(sign*.331,-.166,.36),(sign*.332,-.182,.27),(sign*.332,-.205,.19)]
-        tapered_path_tube('Boot front panel seam '+side,shaft,[.25,1,1,.25],'leather_light','shin.'+side)
+        tapered_path_tube('Boot front panel seam '+side,shaft,[.25,1,1,.25],'leather_light','shin.'+side,.0025)
         toe=[(sign*.205,-.345,.142),(sign*.255,-.357,.177),(sign*.332,-.365,.185),(sign*.409,-.357,.177),(sign*.459,-.345,.142),(sign*.430,-.355,.095),(sign*.332,-.365,.082),(sign*.234,-.355,.095)]
         toeob=plate('Layered boot toe cap '+side,toe,.018,'leather_light','foot.'+side)
         activate(toeob);mod=toeob.modifiers.new('Toe cap edge bevel','BEVEL');mod.width=.009;mod.segments=3;bpy.ops.object.modifier_apply(modifier=mod.name)
@@ -912,7 +912,7 @@ def build_character():
         grain=[]
         for j in range(17):
             t=.18+.62*j/16;grain.append(tuple(grip.lerp(socket,t)+shaft_u*(side*.020)+shaft_v*.018))
-        tapered_path_tube('Axe haft wood grain '+str(side),grain,[.08,.35,.45,.38,.18,.05]+[.04]*11,'wood','hand.R')
+        tapered_path_tube('Axe haft wood grain '+str(side),grain,[.08,.35,.45,.38,.18,.05]+[.04]*11,'wood','hand.R',.0018)
     # The archive is deliberately not selected or exported to GLB.
     stash(tabard,'02_BODY-FITTED TABARD - finished surface')
     log('Anatomical topology and layers: '+json.dumps(layer_report))
