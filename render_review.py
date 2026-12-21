@@ -1,0 +1,87 @@
+"""Render the actual exported GLB with Blender in background mode.
+Usage: blender -b --factory-startup --python-exit-code 1 --python render_review.py -- --input asset.glb
+Only the review directory and zip are written; the source model is not modified.
+"""
+import argparse, sys, json, math, zipfile, hashlib
+from pathlib import Path
+import bpy
+from mathutils import Vector, Matrix
+
+def args():
+    p=argparse.ArgumentParser()
+    p.add_argument('--input',required=True)
+    p.add_argument('--size',type=int,default=512)
+    p.add_argument('--samples',type=int,default=16)
+    return p.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+
+def camera_orientation(direction, up):
+    z=Vector(direction).normalized()
+    x=Vector(up).cross(z).normalized()
+    y=z.cross(x).normalized()
+    return Matrix((x,y,z)).transposed().to_quaternion()
+
+def main():
+    a=args(); src=Path(a.input).expanduser().resolve()
+    if not src.is_file() or src.suffix.lower() not in ('.glb','.blend'):
+        raise ValueError('Input must be an existing GLB or BLEND file: '+str(src))
+    if not 128<=a.size<=2048 or not 1<=a.samples<=128: raise ValueError('Invalid render settings')
+    out=src.parent/(src.stem+'_review');out.mkdir(exist_ok=True)
+    bundle=src.parent/(src.stem+'_review.zip')
+    if bundle.exists(): bundle.unlink()
+    if src.suffix.lower()=='.glb':
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        result=bpy.ops.import_scene.gltf(filepath=str(src))
+        if 'FINISHED' not in result: raise RuntimeError('GLB import failed')
+    else:
+        bpy.ops.wm.open_mainfile(filepath=str(src),load_ui=False)
+    sc=bpy.context.scene
+    for ob in list(sc.objects):
+        if ob.type in ('LIGHT','CAMERA'):
+            bpy.data.objects.remove(ob,do_unlink=True)
+        if ob.type=='ARMATURE': ob.data.pose_position='REST'
+    bpy.context.view_layer.update()
+    dg=bpy.context.evaluated_depsgraph_get()
+    meshes=[ob for ob in sc.objects if ob.type=='MESH' and not ob.hide_render]
+    if not meshes: raise RuntimeError('No visible mesh in file')
+    pts=[]
+    for ob in meshes:
+        ev=ob.evaluated_get(dg)
+        pts.extend(ev.matrix_world@Vector(v) for v in ev.bound_box)
+    lo=Vector([min(p[i] for p in pts) for i in range(3)])
+    hi=Vector([max(p[i] for p in pts) for i in range(3)])
+    center=(lo+hi)/2; span=max(hi-lo)
+    if span<=0: raise RuntimeError('Empty model bounds')
+    radius=max((p-center).length for p in pts)
+    sc.render.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=a.samples
+    sc.cycles.use_denoising=True
+    sc.render.resolution_x=a.size;sc.render.resolution_y=a.size;sc.render.resolution_percentage=100
+    sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGB'
+    sc.render.film_transparent=False
+    sc.view_settings.view_transform='Standard'
+    sc.world=bpy.data.worlds.new('Review world');sc.world.use_nodes=True
+    bg=sc.world.node_tree.nodes.get('Background');bg.inputs['Color'].default_value=(.13,.13,.13,1);bg.inputs['Strength'].default_value=.7
+    for name,xyz,power in [('Key',(3,-4,5),4),('Fill',(-4,-2,3),2),('Rim',(1,4,4),3),('Bottom',(1,-1,-3),1)]:
+        ld=bpy.data.lights.new('Review '+name,'AREA');ld.energy=power*span*span*45;ld.shape='DISK';ld.size=span*1.5
+        lamp=bpy.data.objects.new(ld.name,ld);sc.collection.objects.link(lamp)
+        lamp.location=center+Vector(xyz)*span;lamp.rotation_euler=(center-lamp.location).to_track_quat('-Z','Y').to_euler()
+    cd=bpy.data.cameras.new('Review camera');cam=bpy.data.objects.new(cd.name,cd);sc.collection.objects.link(cam);sc.camera=cam
+    cd.type='ORTHO';cd.ortho_scale=max(span*1.2,radius*2.10);cd.clip_start=max(.0001,span*.0001);cd.clip_end=span*30
+    views=[('01_front',(0,-1,0),(0,0,1)),('02_back',(0,1,0),(0,0,1)),('03_left',(-1,0,0),(0,0,1)),('04_right',(1,0,0),(0,0,1)),('05_top',(0,0,1),(0,1,0)),('06_bottom',(0,0,-1),(0,1,0)),('07_front_three_quarter',(-1,-1,.35),(0,0,1)),('08_back_three_quarter',(1,1,.35),(0,0,1))]
+    files=[]
+    for name,d,up in views:
+        cam.location=center+Vector(d).normalized()*span*4
+        cam.rotation_mode='QUATERNION';cam.rotation_quaternion=camera_orientation(d,up)
+        sc.render.filepath=str(out/(name+'.png'))
+        print('[REVIEW] Rendering '+name,flush=True)
+        bpy.ops.render.render(write_still=True)
+        p=out/(name+'.png')
+        if not p.is_file() or p.stat().st_size<100: raise RuntimeError('Missing render: '+name)
+        files.append(p)
+    report={'status':'RENDERED','source':src.name,'source_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'blender_version':bpy.app.version_string,'engine':'Cycles CPU','pose':'rest pose','views':[p.name for p in files],'bounds':[list(lo),list(hi)],'note':'Rendered actual source geometry; no artistic acceptance claimed.'}
+    rp=out/'review_report.json';rp.write_text(json.dumps(report,indent=2),encoding='utf-8');files.append(rp)
+    with zipfile.ZipFile(bundle,'w',zipfile.ZIP_DEFLATED) as z:
+        for p in files: z.write(p,p.name)
+        z.write(src,src.name)
+    print('[REVIEW SUCCESS] '+str(bundle),flush=True)
+
+if __name__=='__main__': main()
