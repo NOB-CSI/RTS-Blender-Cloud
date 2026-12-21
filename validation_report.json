@@ -1,102 +1,140 @@
 {
   "status": "PASS",
   "blender_version": "5.3.1",
-  "asset_version": "0.4.1",
-  "blended_vertices_in_blender": 1528,
-  "glb_bytes": 8481336,
-  "triangles": 75180,
-  "image_count": 54,
-  "normal_map_materials": 18,
-  "metalrough_map_materials": 18,
+  "asset_version": "0.5.0",
+  "blended_vertices_in_blender": 46684,
+  "glb_bytes": 13852428,
+  "triangles": 217948,
+  "image_count": 51,
+  "normal_map_materials": 17,
+  "metalrough_map_materials": 17,
   "ground_contact": {
     "method": "vertical root correction at integer frames, no horizontal IK",
     "clips": {
       "Idle": {
         "frames": 37,
-        "max_root_correction": 0.017999991722404955,
-        "max_ground_height_error": 1.051872968674955e-07,
+        "max_root_correction": 0.012500021554529667,
+        "max_ground_height_error": 1.4533847570406822e-07,
         "scope": "foot weighted vertices"
       },
       "Walk": {
         "frames": 25,
-        "max_root_correction": 0.08328622108697892,
-        "max_ground_height_error": 1.0156631469714072e-07,
+        "max_root_correction": 0.0351154608130455,
+        "max_ground_height_error": 1.4254450798022178e-07,
         "scope": "foot weighted vertices"
       },
       "Run": {
         "frames": 17,
-        "max_root_correction": 0.06054803454875946,
-        "max_ground_height_error": 8.759647607790855e-08,
+        "max_root_correction": 0.0947680594921112,
+        "max_ground_height_error": 9.21487808228788e-08,
         "scope": "foot weighted vertices"
       },
       "Attack": {
         "frames": 23,
-        "max_root_correction": 0.10846824473142624,
-        "max_ground_height_error": 6.990134716021446e-08,
+        "max_root_correction": 0.08512190258502961,
+        "max_ground_height_error": 1.359209418298063e-07,
         "scope": "foot weighted vertices"
       },
       "Chop": {
         "frames": 29,
-        "max_root_correction": 0.10846824473142624,
-        "max_ground_height_error": 1.3312697410595986e-07,
+        "max_root_correction": 0.08512190258502961,
+        "max_ground_height_error": 9.41157341002169e-08,
         "scope": "foot weighted vertices"
       },
       "Mine": {
         "frames": 33,
-        "max_root_correction": 0.14933204925060273,
-        "max_ground_height_error": 1.5175342559826943e-07,
+        "max_root_correction": 0.11681653833389283,
+        "max_ground_height_error": 1.4533847570406822e-07,
         "scope": "foot weighted vertices"
       },
       "Build": {
         "frames": 25,
-        "max_root_correction": 0.07520760869979859,
-        "max_ground_height_error": 2.136826515210244e-08,
+        "max_root_correction": 0.050351227581501005,
+        "max_ground_height_error": 8.935481309903237e-08,
         "scope": "foot weighted vertices"
       },
       "Repair": {
         "frames": 25,
-        "max_root_correction": 0.15781002020835877,
-        "max_ground_height_error": 4.3720006942873924e-08,
+        "max_root_correction": 0.12268224632740021,
+        "max_ground_height_error": 2.695620059979531e-08,
         "scope": "foot weighted vertices"
       },
       "Carry": {
         "frames": 29,
-        "max_root_correction": 0.08524801111221314,
-        "max_ground_height_error": 1.1646747589098838e-07,
+        "max_root_correction": 0.041896524786949156,
+        "max_ground_height_error": 1.666545867921171e-07,
         "scope": "foot weighted vertices"
       },
       "Death": {
         "frames": 41,
-        "max_root_correction": 0.3026154217720032,
-        "max_ground_height_error": 1.1636316776288125e-07,
+        "max_root_correction": 0.31095500564575196,
+        "max_ground_height_error": 9.308010339749428e-08,
         "scope": "full mesh"
       }
     }
   },
-  "sculpt_regions": {
-    "Unified sculpted facial skin": {
-      "before_vertices": 2420,
-      "after_vertices": 6426,
-      "voxel_size": 0.01,
-      "bone": "head"
+  "anatomical_layer_report": {
+    "anatomy": {
+      "vertices": 2512,
+      "faces": 2443,
+      "quad_faces": 2438,
+      "components": 1,
+      "nonmanifold_edges": 0
     },
-    "Unified leather glove L": {
-      "before_vertices": 892,
-      "after_vertices": 3377,
-      "voxel_size": 0.008,
-      "bone": "hand.L"
+    "layers": {
+      "Skin - visible connected head neck and arms": {
+        "source_faces": 897,
+        "surface_offset": 0.0,
+        "wall_thickness": 0.0,
+        "final_vertices": 14801
+      },
+      "02 Linen shirt - joined torso and sleeves": {
+        "source_faces": 468,
+        "surface_offset": 0.037,
+        "wall_thickness": 0.02,
+        "final_vertices": 15532
+      },
+      "03 Blue sleeveless tabard - fitted over linen": {
+        "source_faces": 170,
+        "surface_offset": 0.083,
+        "wall_thickness": 0.022,
+        "final_vertices": 5944
+      },
+      "04 Trousers - continuous pelvis crotch and legs": {
+        "source_faces": 516,
+        "surface_offset": 0.055,
+        "wall_thickness": 0.021,
+        "final_vertices": 16950
+      },
+      "05 Leather gloves - shaped from hand skin": {
+        "source_faces": 266,
+        "surface_offset": 0.024,
+        "wall_thickness": 0.015,
+        "final_vertices": 8980
+      },
+      "06 Boots - shaped from calf ankle and foot": {
+        "source_faces": 436,
+        "surface_offset": 0.041,
+        "wall_thickness": 0.022,
+        "final_vertices": 14636
+      },
+      "07 Hair scalp and nape": {
+        "source_faces": 255,
+        "surface_offset": 0.035,
+        "wall_thickness": 0.018,
+        "final_vertices": 8746
+      }
     },
-    "Unified leather glove R": {
-      "before_vertices": 892,
-      "after_vertices": 3377,
-      "voxel_size": 0.008,
-      "bone": "hand.R"
-    }
+    "authoring_stage_renders": [
+      "stage_01_connected_body.png",
+      "stage_02_body_and_linen.png",
+      "stage_03_body_and_clothing.png"
+    ]
   },
-  "exported_vertices": 66674,
+  "exported_vertices": 144955,
   "all_primitives_have_skin_attributes": true,
   "mesh_count": 1,
-  "material_count": 22,
+  "material_count": 20,
   "skin_count": 1,
   "joint_count": 18,
   "has_skinned_mesh": true,

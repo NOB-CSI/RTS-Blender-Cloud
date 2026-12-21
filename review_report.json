@@ -1,7 +1,7 @@
 {
   "status": "RENDERED",
   "source": "Human_Peasant.glb",
-  "source_sha256": "306fd046274b0e7ac9d1070d39ad002a6a027ceac3bd3e1a8e82a370bb23e4a3",
+  "source_sha256": "406fc976097c2005193ca3938bac39200cb95cdd2f3319ab01808230e010a3f9",
   "blender_version": "5.3.1",
   "engine": "Cycles CPU",
   "pose": "rest pose",
@@ -17,14 +17,14 @@
   ],
   "bounds": [
     [
-      -1.6211844682693481,
-      -0.5701583027839661,
-      -0.01200028695166111
+      -1.4499998092651367,
+      -0.43700000643730164,
+      -0.006500450428575277
     ],
     [
-      1.0302414894104004,
-      0.4038596451282501,
-      2.700000047683716
+      0.9957950711250305,
+      0.43400001525878906,
+      2.7022526264190674
     ]
   ],
   "note": "Actual imported GLB rest-pose renders and sampled skeletal poses; visual quality and continuous motion still require review.",
@@ -60,7 +60,7 @@
           "frame": 28.0
         }
       ],
-      "max_matrix_change": 0.08640439063310623,
+      "max_matrix_change": 0.08224771916866302,
       "status": "SAMPLED"
     },
     "Walk": {
@@ -83,7 +83,7 @@
           "frame": 19.0
         }
       ],
-      "max_matrix_change": 1.0328185856342316,
+      "max_matrix_change": 1.1357611417770386,
       "status": "SAMPLED"
     },
     "Run": {
@@ -106,7 +106,7 @@
           "frame": 13.0
         }
       ],
-      "max_matrix_change": 1.4608962535858154,
+      "max_matrix_change": 1.5869783163070679,
       "status": "SAMPLED"
     },
     "Attack": {
@@ -129,7 +129,7 @@
           "frame": 17.5
         }
       ],
-      "max_matrix_change": 1.1521548330783844,
+      "max_matrix_change": 1.1273651719093323,
       "status": "SAMPLED"
     },
     "Chop": {
@@ -152,7 +152,7 @@
           "frame": 22.0
         }
       ],
-      "max_matrix_change": 1.6915688514709473,
+      "max_matrix_change": 1.8536809086799622,
       "status": "SAMPLED"
     },
     "Mine": {
@@ -175,7 +175,7 @@
           "frame": 25.0
         }
       ],
-      "max_matrix_change": 1.761277973651886,
+      "max_matrix_change": 1.7559729218482971,
       "status": "SAMPLED"
     },
     "Build": {
@@ -198,7 +198,7 @@
           "frame": 19.0
         }
       ],
-      "max_matrix_change": 0.41477295756340027,
+      "max_matrix_change": 0.41267168521881104,
       "status": "SAMPLED"
     },
     "Repair": {
@@ -221,7 +221,7 @@
           "frame": 19.0
         }
       ],
-      "max_matrix_change": 0.4309353232383728,
+      "max_matrix_change": 0.42135903239250183,
       "status": "SAMPLED"
     },
     "Carry": {
@@ -244,7 +244,7 @@
           "frame": 22.0
         }
       ],
-      "max_matrix_change": 0.7711754441261292,
+      "max_matrix_change": 0.8574300110340118,
       "status": "SAMPLED"
     },
     "Death": {
@@ -267,7 +267,7 @@
           "frame": 41.0
         }
       ],
-      "max_matrix_change": 2.144762203395672,
+      "max_matrix_change": 2.14476220358393,
       "status": "SAMPLED"
     }
   }
