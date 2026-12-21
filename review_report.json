@@ -1,0 +1,31 @@
+{
+  "status": "RENDERED",
+  "source": "Human_Peasant.glb",
+  "source_sha256": "3a6d97cf21a7547f4c5a75284beb4159b46c00051b31ee6ae44274d6d6066f7b",
+  "blender_version": "5.3.1",
+  "engine": "Cycles CPU",
+  "pose": "rest pose",
+  "views": [
+    "01_front.png",
+    "02_back.png",
+    "03_left.png",
+    "04_right.png",
+    "05_top.png",
+    "06_bottom.png",
+    "07_front_three_quarter.png",
+    "08_back_three_quarter.png"
+  ],
+  "bounds": [
+    [
+      -1.3099998235702515,
+      -0.9999999403953552,
+      -1.0
+    ],
+    [
+      0.9510578513145447,
+      0.9999999403953552,
+      2.700000047683716
+    ]
+  ],
+  "note": "Rendered actual source geometry; no artistic acceptance claimed."
+}
