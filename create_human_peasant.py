@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 RTS Human Peasant - Blender procedural starter
-Target: Blender 5.3.1 (v0.6.0 artist anatomical surface and painted details)
+Target: Blender 5.3.1 (v0.6.1 adult facial sculpt, shaped accessories and localized materials)
 Creates:
   output/Human_Peasant.blend
   output/Human_Peasant.glb
@@ -521,7 +521,7 @@ def build_character():
             bpy.ops.object.modifier_apply(modifier=mod.name)
         if thickness:
             mod=ob.modifiers.new('Garment real wall thickness','SOLIDIFY')
-            mod.thickness=thickness;mod.offset=-1.;mod.use_even_offset=True
+            mod.thickness=thickness;mod.offset=-1.;mod.use_even_offset=False;mod.thickness_clamp=.9
             bpy.ops.object.modifier_apply(modifier=mod.name)
         # Normalize interpolated skin weights and verify complete assignment.
         for v in ob.data.vertices:
@@ -690,9 +690,11 @@ def build_character():
     # Artist-built CC0 topology, not primitive facial or finger solids.
     anatomical=json.load(open(os.path.join(SCRIPT_DIR,'assets','mh_anatomy.json'),encoding='utf-8'))
     def head_map(p):
-        x,y,z=p; zz=2.46+(y-7.28415)*.173
-        xx=x*.320*(1+.15*math.exp(-((y-6.70)/.50)**2))
-        yy=-(z-.53)*.247
+        x,y,z=p;ec=anatomical['eye_center']
+        zz=2.475+(y-ec[1])*.171
+        xx=x*(.0985/ec[0])
+        xx=math.copysign(min(abs(xx),.175)+max(0,abs(xx)-.175)*.63,xx)
+        yy=-.174-(z-ec[2])*.285
         if z>.8:
             yy-=.019*math.exp(-((abs(xx)-.11)/.070)**2-((zz-2.515)/.028)**2)
             yy-=.019*math.exp(-(xx/.057)**2-((zz-2.414)/.072)**2)
@@ -706,7 +708,7 @@ def build_character():
     headob=refined('Artist topology - ears lips lids and nose',hv,anatomical['head']['f'],'face_skin','head')
     stash(headob,'SOURCE - artist facial topology CC0')
     for sign in [-1,1]:
-        ev=[head_map((sign*p[0],p[1],p[2])) for p in anatomical['eye']['v']]
+        ev=[head_map((sign*p[0],p[1],p[2]))+Vector((0,-.012,0)) for p in anatomical['eye']['v']]
         ef=anatomical['eye']['f'] if sign==1 else [list(reversed(q)) for q in anatomical['eye']['f']]
         refined('Single anatomical eyeball '+str(sign),ev,ef,'eye_painted','head',2)
     # Transform real palm, finger and thumb loops into the existing glove cuff.
@@ -715,26 +717,46 @@ def build_character():
     for sign,side in [(1,'L'),(-1,'R')]:
         da=Vector((sign*.075,-.055,-.195)).normalized()
         ds=Vector((sign*.95,0,.35));ds=(ds-da*ds.dot(da)).normalized();dn=da.cross(ds).normalized()
-        origin=Vector((sign*.835,-.027,1.342));gv=[]
+        origin=Vector((sign*.825,-.020,1.365));gv=[]
         for p in anatomical['hand']['v']:
-            d=Vector(p)-sw;l=d.dot(sa)*.151;w=d.dot(ss)*.195;h=d.dot(sn)*.185
-            curl=max(0.,l-.115);l-=curl*curl*(1.9 if sign<0 else .9);h+=curl*curl*(2.2 if sign<0 else 1.1)
+            d=Vector(p)-sw;l=d.dot(sa)*.217;w=d.dot(ss)*.285;h=d.dot(sn)*.273
+            curl=max(0.,l-.115);l-=curl*curl*(2.5 if sign<0 else 1.45);h+=curl*curl*(2.7 if sign<0 else 1.8)
             gv.append(origin+da*l+ds*w+dn*h)
         ob=refined('Tailored glove - independent finger topology '+side,gv,anatomical['hand']['f'],'leather','hand.'+side)
         stash(ob,'SOURCE - anatomically modeled glove '+side)
     # Hair follows the real head, with directed relief in a continuous scalp.
-    hf=[q for q in anatomical['head']['f'] if ((sum(hv[i].z for i in q)/len(q)>2.38 and sum(hv[i].y for i in q)/len(q)>.035) or sum(hv[i].z for i in q)/len(q)>2.586)]
+    # Connected scalp patch: no disconnected ear fragments or hair through cap.
+    hf=[]
+    for q in anatomical['head']['f']:
+        c=sum((hv[i] for i in q),Vector())/len(q)
+        if 2.32<c.z<2.577 and c.y>.006 and abs(c.x)<.228:hf.append(q)
+    adj={}
+    for fi,q in enumerate(hf):
+        for i in q:adj.setdefault(i,[]).append(fi)
+    unseen=set(range(len(hf)));components=[]
+    while unseen:
+        stack=[unseen.pop()];component=[]
+        while stack:
+            i=stack.pop();component.append(i)
+            for v in hf[i]:
+                for j in adj[v]:
+                    if j in unseen:unseen.remove(j);stack.append(j)
+        components.append(component)
+    hf=[hf[i] for i in max(components,key=len)]
     hi=sorted(set(i for q in hf for i in q));hm={i:j for j,i in enumerate(hi)};hverts=[]
     center=Vector((0,.025,2.49))
     for i in hi:
         p=hv[i];a=math.atan2(p.x,p.y-.025)
-        hverts.append(p+(p-center).normalized()*(.032+.012*math.cos(18*a+4*p.z)+.006*math.sin(31*a+12*p.z)))
-    ob=refined('Flowing scalp and nape',hverts,[[hm[i] for i in q] for q in hf],'hair','head')
-    activate(ob);mod=ob.modifiers.new('Hair volume','SOLIDIFY');mod.thickness=.016;bpy.ops.object.modifier_apply(modifier=mod.name)
+        d=.024+.006*math.cos(21*a+5*p.z)+.004*math.sin(37*a+15*p.z)
+        v=p+(p-center).normalized()*d;v.z=min(v.z,2.565);hverts.append(v)
+    ob=refined('Connected sculpted scalp and nape',hverts,[[hm[i] for i in q] for q in hf],'hair','head')
+    activate(ob);mod=ob.modifiers.new('Hair volume','SOLIDIFY');mod.thickness=.008;mod.thickness_clamp=.7;bpy.ops.object.modifier_apply(modifier=mod.name)
     # Beard and moustache carved into a single dense sculpt surface.
-    br=[(2.075,.045,.050,-.145),(2.11,.135,.105,-.137),(2.16,.205,.144,-.115),
-        (2.21,.237,.157,-.086),(2.26,.245,.152,-.068),(2.31,.225,.137,-.065),
-        (2.35,.185,.100,-.083),(2.385,.133,.065,-.095)]
+    br=[(2.09,.046,.061,-.175),(2.12,.134,.114,-.161),(2.17,.201,.161,-.144),
+        (2.23,.233,.170,-.128),(2.28,.237,.166,-.125),(2.33,.227,.152,-.130),
+        (2.37,.201,.123,-.147),(2.396,.156,.080,-.176)]
+    facial_bvh=BVHTree.FromPolygons([v.co.copy() for v in headob.data.vertices],
+                    [tuple(p.vertices) for p in headob.data.polygons])
     bv=[];bf=[];n=96;rowsN=41
     for j in range(rowsN):
         t=j/(rowsN-1);k=min(len(br)-2,int(t*(len(br)-1)));f=t*(len(br)-1)-k
@@ -743,7 +765,16 @@ def build_character():
             a=2*math.pi*i/n;w=a+.17*math.sin(5*a+3*t)*(1-t)
             cl=.045*math.cos(13*w+2.5*t)+.029*math.cos(23*w-2*t)+.014*math.sin(41*w+3*t)
             m=.035*math.exp(-((z-2.342)/.022)**2)*max(0,-math.sin(a))*(.45+.55*abs(math.sin(2.3*a)))
-            bv.append((rx*math.cos(a)*(1+cl),cy+ry*math.sin(a)*(1+cl)-m,z+.014*math.sin(9*a+.6*t)*(1-t)**2))
+            x=rx*math.cos(a)*(1+cl);y=cy+ry*math.sin(a)*(1+cl)-m
+            zz=z+.014*math.sin(9*a+.6*t)*(1-t)**2
+            if t>.82 and math.sin(a)<0:
+                zz+=.032*(abs(x)/.19)**1.7-.017*math.exp(-(x/.038)**2)
+            if zz>2.20 and math.sin(a)<-.16:
+                hit,normal,idx,dist=facial_bvh.ray_cast(Vector((x,-1,zz)),Vector((0,1,0)))
+                if hit is not None:
+                    relief=(.017+.012*(1-t))*(.75+.25*math.sin(16*w)**2)
+                    y=min(y,hit.y-relief)
+            bv.append((x,y,zz))
     for j in range(rowsN-1):
         for i in range(n):
             a=j*n+i;b=j*n+(i+1)%n;bf.append((a,b,b+n,a+n))
@@ -755,16 +786,39 @@ def build_character():
         x,y,z=v.co;a=math.atan2(y-.004,x);f=1+.025*math.cos(8*a+.7)*max(0.,z-2.55)/.15
         v.co.x*=f;v.co.y=.004+(y-.004)*f;v.co.z+=.007*math.cos(8*a)*math.exp(-((z-2.65)/.065)**2)
     activate(cap);mod=cap.modifiers.new('Tailored cap smoothing','SUBSURF');mod.levels=1;bpy.ops.object.modifier_apply(modifier=mod.name)
-    rings_z('Cap lower seam band',0,0,[(2.545,.231,.198,0,'head'),(2.55,.242,.211,0,'head'),(2.578,.244,.213,0,'head')],'cap_shadow',48)
+    rings_z('Cap lower seam band',0,0,[(2.545,.239,.216,0,'head'),(2.55,.251,.225,0,'head'),(2.578,.253,.225,0,'head')],'cap_shadow',48)
+    # Collar panels have an actual folded edge and lie over the existing shirt.
+    for sign in (-1,1):
+        vv=[(sign*.075,-.155,2.184),(sign*.213,-.163,2.15),(sign*.29,-.215,2.077),
+            (sign*.17,-.290,2.005),(sign*.082,-.259,2.085),(sign*.06,-.195,2.15)]
+        ob=make_mesh('Tailored turned linen collar',vv,[(0,1,2,3,4,5)],['chest']*len(vv),'shirt');activate(ob)
+        mod=ob.modifiers.new('Collar thickness','SOLIDIFY');mod.thickness=.018;bpy.ops.object.modifier_apply(modifier=mod.name)
+        mod=ob.modifiers.new('Soft collar edges','BEVEL');mod.width=.009;mod.segments=3;bpy.ops.object.modifier_apply(modifier=mod.name);PARTS.append(ob)
     layer_report['artist_anatomy']={'source':anatomical['source'],'license':anatomical['license'],
         'head_faces':len(anatomical['head']['f']),'hand_faces_each':len(anatomical['hand']['f']),
         'eyes':'one anatomical eyeball per socket, iris and pupil painted, eyebrows painted on skin'}
-    # Rigid forged tool is deliberately a separate manufactured asset.
-    rod('Axe ash shaft',(-.86,-.060,1.29),(-1.18,-.071,.70),.040,'wood','hand.R',.034)
-    blade=[(-1.12,-.13,.87),(-1.28,-.13,.92),(-1.34,-.13,.82),(-1.32,-.13,.71),(-1.45,-.13,.48),(-1.38,-.13,.40),(-1.29,-.13,.45),(-1.18,-.13,.64),(-1.10,-.13,.72)]
-    plate('Forged axe blade',blade,.12,'metal','hand.R')
-    plate('Bright sharpened edge',[(-1.32,-.137,.71),(-1.45,-.137,.48),(-1.38,-.137,.40),(-1.29,-.137,.45),(-1.32,-.137,.50),(-1.39,-.137,.50)],.005,'steel_edge','hand.R')
-    box('Axe socket',(-1.18,-.07,.80),(.18,.15,.17),'metal','hand.R',.023)
+    # A real tapered forged blade in an oblique plane, rather than a pair of
+    # overlapping plates: both front and side views show the cutting profile.
+    grip=Vector((-.89,-.085,1.30));socket=Vector((-1.10,-.43,.81))
+    rod('Axe ash haft',grip,socket,.039,'wood','hand.R',.032)
+    axis=Vector((-.64,-.768,0)).normalized();normal=Vector((-axis.y,axis.x,0))
+    outline=[(-.125,.91,.054),(.03,.96,.067),(.135,.87,.046),(.18,.76,.032),
+             (.275,.53,.014),(.245,.48,.010),(.16,.515,.012),(.07,.59,.021),(-.03,.73,.039),(-.12,.80,.054)]
+    vv=[]
+    for side in [-1,1]:
+        for u,z,t in outline:
+            p=Vector((socket.x,socket.y,z))+axis*u+normal*t*side
+            vv.append(p)
+    n=len(outline);ff=[tuple(range(n-1,-1,-1)),tuple(range(n,2*n))]
+    for i in range(n):j=(i+1)%n;ff.append((i,j,j+n,i+n))
+    ob=make_mesh('Tapered forged axe head',vv,ff,['hand.R']*len(vv),'metal')
+    ob.data.materials.append(MAT['steel_edge'])
+    for i,p in enumerate(ob.data.polygons):
+        if i in (5,6,7,8):p.material_index=1
+    activate(ob);mod=ob.modifiers.new('Forged edge micro bevel','BEVEL');mod.width=.008;mod.segments=2;bpy.ops.object.modifier_apply(modifier=mod.name)
+    PARTS.append(ob)
+    # Rivet and shaft socket are independent manufactured components.
+    rod('Axe transverse pin',socket-normal*.065,socket+normal*.065,.034,'gold','hand.R')
     # The archive is deliberately not selected or exported to GLB.
     stash(tabard,'02_BODY-FITTED TABARD - finished surface')
     log('Anatomical topology and layers: '+json.dumps(layer_report))
@@ -846,11 +900,11 @@ def add_surface_textures(mesh):
     g=lambda a,b,c,d:np.exp(-((xx-a)/b)**2-((zz-c)/d)**2)
     ga=lambda a,b,c,d:np.exp(-((ax-a)/b)**2-((zz-c)/d)**2)
     rng=np.random.default_rng(1221);fine=rng.random((N,N),dtype=np.float32)-.5
-    tone=1+.19*g(0,.12,2.43,.17)+.13*ga(.15,.10,2.39,.075)-.28*ga(.10,.069,2.467,.019)-.19*ga(.22,.06,2.43,.12)
+    tone=1+.19*g(0,.12,2.43,.17)+.13*ga(.15,.10,2.39,.075)-.28*ga(.10,.069,2.482,.019)-.19*ga(.22,.06,2.43,.12)
     color=np.array([.57,.29,.14],dtype=np.float32)[None,None,:]*tone[:,:,None]
     color+=ga(.145,.08,2.37,.07)[:,:,None]*np.array([.045,-.008,-.012])
     # Tapered eyebrows, individually directional hair strokes painted in UV.
-    bz=2.510+.015*np.sin(np.clip((ax-.040)/.15,0,1)*np.pi)-.13*np.maximum(ax-.13,0)
+    bz=2.525+.015*np.sin(np.clip((ax-.040)/.15,0,1)*np.pi)-.13*np.maximum(ax-.13,0)
     mask=np.exp(-((zz-bz)/(.010+.004*np.cos(ax*17)))**4)*np.clip((ax-.031)/.022,0,1)*np.clip((.184-ax)/.026,0,1)
     strand=.75+.22*np.cos(950*ax+110*(zz-bz)+2*np.sin(75*ax))
     brown=np.stack((.070*strand,.027*strand,.010*strand),axis=2)
@@ -895,9 +949,145 @@ def add_surface_textures(mesh):
                 if poly.normal.y>-.18:vv+=.5
             else:
                 uu=max(.002,min(.998,.5+(abs(x)-.0985)/.087))
-                vv=max(.002,min(.998,.5+(z-2.460)/.060))
+                vv=max(.002,min(.998,.5+(z-2.475)/.060))
             uv.data[li].uv=(uu,vv)
     log('Packed PBR surface maps and dedicated painted face and eyeball maps')
+
+def add_region_paint(mesh):
+    import numpy as np
+    # Each material has six oriented, position-dependent tiles, not a single
+    # repeating box texture. Specific seams, wear and fold shadows are painted.
+    uv=mesh.data.uv_layers.active
+    keys=['shirt','shirt_shadow','blue','pants','leather','leather_light','boots','cap','cap_shadow','hair','wood','metal','steel_edge','gold','sole','rope']
+    T=384;H=2*T;W=3*T
+    q,r=np.meshgrid(np.linspace(0,1,T,dtype=np.float32),np.linspace(0,1,T,dtype=np.float32))
+    directions=[(1,-1,0,2),(1,1,0,2),(0,-1,1,2),(0,1,1,2),(2,1,0,1),(2,-1,0,1)]
+    def rgba_image(mat,key,suffix,arr,space):
+        im=bpy.data.images.new('Region_'+key+'_'+suffix,width=W,height=H,alpha=False)
+        im.colorspace_settings.name=space
+        a=np.ones((H,W,4),np.float32);a[:,:,:3]=np.clip(arr,0,1)
+        im.pixels.foreach_set(a.ravel());im.update();im.pack()
+        n=mat.node_tree.nodes.new('ShaderNodeTexImage');n.image=im;n.extension='EXTEND'
+        return n
+    def srgb(a):return np.where(a<=.0031308,12.92*a,1.055*np.power(np.clip(a,0,1),1/2.4)-.055)
+    # Load CC0 measured material grain; geometry-local wear and seams are authored
+    # independently. No user reference image or credential is uploaded.
+    import urllib.request
+    scans={};sources={}
+    for kind,slug in [('leather','brown_leather'),('fabric','rough_linen'),('wood','fine_grained_wood'),('metal','metal_plate_02')]:
+        try:
+            req=urllib.request.Request('https://api.polyhaven.com/files/'+slug,headers={'User-Agent':'RTS-Blender-Cloud/1.0 (CC0 material study)'})
+            with urllib.request.urlopen(req,timeout=12) as res:meta=json.load(res)
+            item=meta['diff']['1k']['jpg'];url=item['url']
+            local=os.path.join(OUTPUT_DIR,slug+'_source.jpg')
+            with urllib.request.urlopen(url,timeout=20) as res:raw=res.read(12*1024*1024)
+            open(local,'wb').write(raw)
+            im=bpy.data.images.load(local,check_existing=False)
+            px=np.empty(len(im.pixels),np.float32);im.pixels.foreach_get(px)
+            arr=px.reshape(im.size[1],im.size[0],4)[:,:,:3].mean(axis=2)
+            arr=np.clip(arr/(np.mean(arr)+1e-6),.52,1.50)
+            scans[kind]=arr;sources[kind]={'asset':slug,'url':url,'license':'CC0'}
+            bpy.data.images.remove(im);os.remove(local)
+        except Exception as ex:log('Optional material scan fallback '+slug+': '+str(ex))
+    for ki,key in enumerate(keys):
+        mat=MAT[key];polys=[p for p in mesh.data.polygons if mesh.data.materials[p.material_index]==mat]
+        if not polys:continue
+        ids=sorted({i for p in polys for i in p.vertices})
+        coords=np.array([mesh.data.vertices[i].co[:] for i in ids],np.float32)
+        lo=coords.min(axis=0)-.012;hi=coords.max(axis=0)+.012;span=np.maximum(.035,hi-lo)
+        base=np.array(mat.diffuse_color[:3],np.float32)
+        bsdf=mat.node_tree.nodes.get('Principled BSDF');rough=bsdf.inputs['Roughness'].default_value;metal=bsdf.inputs['Metallic'].default_value
+        # Avoid keeping unused generated nodes or image textures.
+        for node in list(mat.node_tree.nodes):
+            if node.type not in ('BSDF_PRINCIPLED','OUTPUT_MATERIAL'):mat.node_tree.nodes.remove(node)
+        col=np.zeros((H,W,3),np.float32);nm=np.zeros_like(col);rm=np.zeros_like(col)
+        for vi,(axis,sign,a,b) in enumerate(directions):
+            p=[None,None,None];p[a]=lo[a]+q*span[a];p[b]=lo[b]+r*span[b]
+            p[axis]=np.full_like(q,hi[axis] if sign>0 else lo[axis]);x,y,z=p;ax=np.abs(x)
+            rng=np.random.default_rng(9000+ki*11+vi);grain=rng.random(q.shape,dtype=np.float32)-.5
+            broad=.44*np.sin(13*x+5*y+8*z)+.25*np.cos(25*z-9*x+12*y)+.13*np.sin(49*x+31*y+13*z)
+            ga=lambda d,w:np.exp(-(d/w)**2)
+            crease=np.zeros_like(q);stitch=np.zeros_like(q);wear=np.zeros_like(q);flow=np.zeros_like(q)
+            if key in ('shirt','shirt_shadow'):
+                crease=.32*ga(z-1.70+.15*(ax-.56)+.13*y,.025)+.21*ga(z-1.81+.19*(ax-.56)-.11*y,.025)+.13*ga(z-1.45-.14*x,.022)
+                stitch=ga(z-1.70+.13*(ax-.55),.007)*(.15+.85*(np.cos(430*x+70*y)>.25))*.16
+                kind='fabric'
+            elif key=='blue':
+                crease=.17*ga(z-1.49+.13*x+.10*y,.04)+.15*ga(z-1.67-.22*x,.025)
+                wear=.12*ga(ax-(.34+.045*np.sin(z*8)),.021)+.17*ga(z-.88-.13*ax,.028)
+                stitch=.19*ga(ax-(.34+.045*np.sin(z*8)),.005)*(np.sin(310*z)>.1)
+                kind='fabric'
+            elif key=='pants':
+                crease=.31*ga(z-.68-.26*y+.10*ax,.024)+.25*ga(z-.82+.21*y-.08*ax,.028)+.15*ga(z-1.04+.18*y,.035)
+                seam=(ax-(.485+.027*np.sin(z*6))) if axis==1 else y+.03*np.sin(z*5)
+                stitch=.32*ga(seam,.007)*(np.cos(290*z)>.05);wear=.13*ga(seam,.022)
+                kind='fabric'
+            elif key in ('leather','leather_light','boots','sole'):
+                kind='leather'
+                if key in ('boots','sole'):
+                    crease=.24*ga(z-.16-.09*y,.015)+.22*ga(z-.28+.13*y,.017)+.19*ga(z-.37+.10*y,.020)
+                    seam=(ax-.332) if axis==1 else y+.016
+                    stitch=.34*ga(seam,.006)*(np.cos(330*z)>.1);wear=.16*ga(z-.08,.018)+.10*ga(seam,.018)
+                else:
+                    glove=ax>.62
+                    cuff=ga(z-1.48+.18*(ax-.74),.019)*glove
+                    crease=.27*cuff+.17*ga(z-1.23+.22*(ax-.84),.020)*glove+.12*ga(z-1.14+.08*np.sin(34*x),.012)*glove
+                    seam=np.minimum(abs(ax-.265),abs(ax-.48))
+                    pouch=(~glove)&(z>1.)&(z<1.45)
+                    stitch=.32*(ga(seam,.006)*(np.cos(360*z)>.1)*pouch+ga(z-1.36,.006)*(np.cos(370*x+120*y)>.1)*pouch+ga(z-1.49+.18*(ax-.74),.006)*(np.cos(430*x+100*y)>.1)*glove)
+                    wear=.13*ga(seam,.018)*pouch+.20*cuff+.09*ga(z-1.42,.015)*(~glove)
+            elif key=='hair':
+                kind='hair';a0=np.arctan2(x,y-.025)
+                # Directional curved beard strokes and broader clumps.
+                curve=x/(.10+.24*np.clip((z-2.09)/.30,0,1))+.075*np.sin(14*z)
+                phase=curve*55+np.sin(31*z+6*x)
+                flow=.27*np.sin(phase)+.13*np.sin(phase*2.31)+.08*np.cos(phase*4.12)
+                if vi in (1,2,3):flow=.24*np.sin(a0*39+z*7)+.12*np.sin(a0*77-z*11)
+                crease=.10*ga(z-2.355+.08*(ax-.07)**2,.010)*(ax<.12)
+                wear=.12*ga(z-2.27,.12)
+            elif key in ('cap','cap_shadow'):
+                kind='fabric';theta=np.arctan2(y,x)
+                panel=np.sin(theta*4+.1)
+                crease=.18*ga(panel,.11)+.16*ga(z-2.574,.007)
+                stitch=.28*ga(panel,.045)*(np.cos(220*z+100*np.sqrt(x*x+y*y))>.1)
+                wear=.13*ga(z-2.59,.015)
+            elif key=='wood':
+                kind='wood';flow=.23*np.sin(90*x-21*z+2*np.sin(19*z))+.12*np.sin(183*x-40*z)
+            elif key in ('metal','steel_edge','gold'):
+                kind='metal';flow=.13*np.sin(77*x+13*z+19*y)+.07*np.cos(149*z-41*x)
+                wear=.18*ga(z-.54,.10)+.12*np.maximum(0,np.sin(17*x+11*y+31*z))
+            else:
+                kind='fiber';flow=.17*np.sin(120*x+120*z)+.12*np.sin(180*y+80*z)
+            # Photo-based grain modulated to keep the reference's stylized colors.
+            if kind in scans:
+                scan=scans[kind];ii=np.mod(np.floor((q*2.5+.17*vi)*(scan.shape[1]-1)).astype(int),scan.shape[1]);jj=np.mod(np.floor((r*3.0+.11*ki)*(scan.shape[0]-1)).astype(int),scan.shape[0])
+                fine=(scan[jj,ii]-1)*.38
+            else:
+                fine=.075*np.sin(390*q)*np.cos(390*r)+.06*grain
+            height=.13*broad+flow*.45+fine*.32-crease*.60+stitch*.30
+            tone=np.clip(1+.16*broad+flow+fine-.68*crease+wear,.42,1.65)
+            rgb=np.clip(base[None,None,:]*tone[:,:,None]+stitch[:,:,None]*np.array([.18,.115,.050]),0,1)
+            # normal from the region height field, clamped to avoid extreme noise.
+            dx=(np.roll(height,-1,axis=1)-np.roll(height,1,axis=1))*1.75
+            dy=(np.roll(height,-1,axis=0)-np.roll(height,1,axis=0))*1.75
+            normal=np.stack((-dx,-dy,np.ones_like(dx)),axis=2);normal/=np.linalg.norm(normal,axis=2,keepdims=True)
+            y0=(vi//3)*T;x0=(vi%3)*T
+            col[y0:y0+T,x0:x0+T]=srgb(rgb);nm[y0:y0+T,x0:x0+T]=normal*.5+.5
+            rm[y0:y0+T,x0:x0+T]=np.stack((np.ones_like(q),np.clip(rough-.10*wear+.09*crease+.05*broad,.13,.99),np.full_like(q,metal)),axis=2)
+        c=rgba_image(mat,key,'paint',col,'sRGB');mat.node_tree.links.new(c.outputs['Color'],bsdf.inputs['Base Color'])
+        n=rgba_image(mat,key,'normal',nm,'Non-Color');nn=mat.node_tree.nodes.new('ShaderNodeNormalMap');nn.inputs['Strength'].default_value=.82
+        mat.node_tree.links.new(n.outputs['Color'],nn.inputs['Color']);mat.node_tree.links.new(nn.outputs['Normal'],bsdf.inputs['Normal'])
+        mr=rgba_image(mat,key,'metalrough',rm,'Non-Color');sep=mat.node_tree.nodes.new('ShaderNodeSeparateColor')
+        mat.node_tree.links.new(mr.outputs['Color'],sep.inputs['Color']);mat.node_tree.links.new(sep.outputs['Green'],bsdf.inputs['Roughness']);mat.node_tree.links.new(sep.outputs['Blue'],bsdf.inputs['Metallic'])
+        for p in polys:
+            axis=max(range(3),key=lambda k:abs(p.normal[k]));sign=1 if p.normal[axis]>0 else -1
+            vi=next(i for i,(a,b,_,__) in enumerate(directions) if a==axis and b==sign);_,_,a,b=directions[vi]
+            for li in p.loop_indices:
+                co=mesh.data.vertices[mesh.data.loops[li].vertex_index].co
+                u0=max(.004,min(.996,(co[a]-lo[a])/span[a]));v0=max(.004,min(.996,(co[b]-lo[b])/span[b]))
+                uv.data[li].uv=((vi%3+u0)/3,(vi//3+v0)/2)
+        log('Localized paint atlas '+key)
+    return {'method':'six position-dependent material projections; seam, fold, hair-flow and wear masks','CC0_scans':sources}
 
 def join_and_skin(armature):
     if not PARTS:
@@ -1167,7 +1357,7 @@ def validate_glb(path, blended_vertices, ground_report=None, sculpt_report=None)
     report = {
         'status': 'PASS' if passed else 'FAIL',
         'blender_version': bpy.app.version_string,
-        'asset_version': '0.6.0',
+        'asset_version': '0.6.1',
         'blended_vertices_in_blender': blended_vertices,
         'glb_bytes': os.path.getsize(path),
         'triangles': sum(data['accessors'][p['indices']]['count']//3 for m in data.get('meshes',[]) for p in m['primitives'] if 'indices' in p and p.get('mode',4)==4),
@@ -1261,6 +1451,7 @@ def main():
     sculpt_report=build_character()
     mesh_obj = join_and_skin(armature)
     add_surface_textures(mesh_obj)
+    sculpt_report['regional_paint']=add_region_paint(mesh_obj)
     names={b.name for b in armature.data.bones}
     blended_vertices=0
     for vert in mesh_obj.data.vertices:
