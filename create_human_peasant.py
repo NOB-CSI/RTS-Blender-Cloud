@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 RTS Human Peasant - Blender procedural starter
-Target: Blender 5.3.1 (v0.6.1 adult facial sculpt, shaped accessories and localized materials)
+Target: Blender 5.3.1 (v0.7.0 reference-driven component layers, sculpted construction and CC0 PBR)
 Creates:
   output/Human_Peasant.blend
   output/Human_Peasant.glb
@@ -74,6 +74,8 @@ def create_materials():
     "blue_light": make_material("Tabard edge blue", (0.10, 0.25, 0.58)),
     "gold": make_material("Gold trim", (0.78, 0.48, 0.10), metallic=0.25),
     "leather": make_material("Leather - brown", (0.20, 0.095, 0.045)),
+    "glove_leather": make_material("Glove leather - dark worn brown", (0.105, 0.047, 0.022), .88),
+    "thread": make_material("Waxed linen stitching", (0.48, 0.30, 0.13), .92),
     "leather_light": make_material("Leather highlights", (0.34, 0.18, 0.075)),
     "pants": make_material("Trousers - dark brown", (0.105, 0.085, 0.068)),
     "boots": make_material("Boots", (0.095, 0.055, 0.035)),
@@ -286,6 +288,42 @@ def path_tube(name, points, radius, mat, bone):
     activate(ob); bpy.ops.object.convert(target='MESH')
     ob=bpy.context.object
     return finish_part(ob,MAT[mat],bone)
+
+
+
+def tapered_path_tube(name, points, radii, mat, bone):
+    """A real tapered curve strand converted to a GLB-safe mesh."""
+    if len(points) != len(radii) or len(points) < 2: raise ValueError("Tapered strand requires matching points/radii")
+    cv=bpy.data.curves.new(name,'CURVE');cv.dimensions='3D';cv.bevel_depth=1.0;cv.bevel_resolution=3;cv.resolution_u=12;cv.use_fill_caps=True
+    spl=cv.splines.new('POLY');spl.points.add(len(points)-1)
+    for p,xyz,r in zip(spl.points,points,radii):p.co=(*xyz,1);p.radius=float(r)
+    ob=bpy.data.objects.new(name,cv);bpy.context.collection.objects.link(ob);activate(ob);bpy.ops.object.convert(target='MESH')
+    return finish_part(bpy.context.object,MAT[mat],bone)
+
+
+def stitch_dashes(name, points, spacing=.024, dash=.010, radius=.0017, mat='thread', bone='pelvis'):
+    """Create individually separated thread stitches along a polyline."""
+    pts=[Vector(p) for p in points]
+    if len(pts)<2:return None
+    seg=[];total=0.0
+    for a,b in zip(pts,pts[1:]):
+        length=(b-a).length;seg.append((total,total+length,a,b));total+=length
+    if total<=1e-6:return None
+    def at(distance):
+        d=max(0.,min(total,distance))
+        for lo,hi,a,b in seg:
+            if lo<=d<=hi:return a.lerp(b,(d-lo)/max(1e-8,hi-lo))
+        return pts[-1]
+    cv=bpy.data.curves.new(name,'CURVE');cv.dimensions='3D';cv.bevel_depth=radius;cv.bevel_resolution=2;cv.resolution_u=2;cv.use_fill_caps=True
+    d=0.0;count=0
+    while d<total:
+        end=min(total,d+dash)
+        if end-d>0.002:
+            spl=cv.splines.new('POLY');spl.points.add(1);spl.points[0].co=(*at(d),1);spl.points[1].co=(*at(end),1);count+=1
+        d+=spacing
+    if not count:bpy.data.curves.remove(cv);return None
+    ob=bpy.data.objects.new(name,cv);bpy.context.collection.objects.link(ob);activate(ob);bpy.ops.object.convert(target='MESH')
+    return finish_part(bpy.context.object,MAT[mat],bone)
 
 
 def plate(name,points,thick,mat,bone):
@@ -673,20 +711,28 @@ def build_character():
                 pts.append((-.375+(rx+.012*math.cos(h))*math.cos(t),
                     -.347-.013*k+.014*math.sin(h),1.205+(rz+.012*math.cos(h))*math.sin(t)))
             path_tube('Braided hemp rope',pts,.012,'rope','pelvis')
-    # Chest insignia conformed to the actual tabard rather than floating.
+    # Raised hammer/anvil insignia with individually modeled laurel leaves.
     def emblem_poly(name,xz,flip=-1):
-        pts=[tuple(fit((x,flip*.55,z),.009)) for x,z in xz]
+        pts=[tuple(fit((x,flip*.55,z),.014)) for x,z in xz]
         ob=make_mesh(name,pts,[tuple(range(len(pts)))],['chest']*len(pts),'gold');activate(ob)
-        mod=ob.modifiers.new('Embossed emblem thickness','SOLIDIFY');mod.thickness=.006;mod.offset=0
-        bpy.ops.object.modifier_apply(modifier=mod.name);PARTS.append(ob)
-    emblem_poly('Anvil embroidery',[(-.13,1.79),(.13,1.79),(.065,1.74),(.025,1.74),(.025,1.69),(.085,1.66),(-.085,1.66),(-.025,1.69),(-.025,1.74),(-.07,1.74)])
-    emblem_poly('Hammer head',[(-.065,1.89),(.065,1.89),(.065,1.935),(-.065,1.935)])
-    emblem_poly('Hammer shaft',[(-.016,1.81),(.016,1.81),(.016,1.91),(-.016,1.91)])
-    for sign in [-1,1]:
-        for j in range(7):
-            t=j/6;x=sign*(.10+.082*math.sin(t*2.5));z=1.64+.25*t
-            emblem_poly('Laurel embroidery',[(x-.012,z-.015),(x+.025*sign,z+.012),(x+.009,z+.035),(x-.014*sign,z+.015)])
-    emblem_poly('Rear diamond',[(0,2.00),(.043,1.945),(0,1.89),(-.043,1.945)],1)
+        mod=ob.modifiers.new('Embroidery relief','SOLIDIFY');mod.thickness=.010;mod.offset=0;bpy.ops.object.modifier_apply(modifier=mod.name)
+        mod=ob.modifiers.new('Soft embroidery edge','BEVEL');mod.width=.003;mod.segments=2;bpy.ops.object.modifier_apply(modifier=mod.name);PARTS.append(ob)
+        return ob
+    emblem_poly('Hammer head',[(-.073,1.916),(-.073,1.951),(.073,1.951),(.073,1.916),(.030,1.916),(.030,1.897),(-.030,1.897),(-.030,1.916)])
+    emblem_poly('Hammer shaft',[(-.014,1.802),(.014,1.802),(.014,1.921),(-.014,1.921)])
+    emblem_poly('Anvil horn and face',[(-.132,1.824),(-.070,1.824),(-.043,1.792),(.043,1.792),(.071,1.824),(.132,1.824),(.096,1.779),(.050,1.760),(.050,1.716),(.091,1.692),(-.091,1.692),(-.050,1.716),(-.050,1.760),(-.096,1.779)])
+    for sign in (-1,1):
+        branch=[]
+        for j in range(21):
+            t=j/20;x=sign*(.105+.070*math.sin(t*math.pi*.78));z=1.675+.255*t
+            branch.append(tuple(fit((x,-.55,z),.020)))
+        tapered_path_tube('Laurel branch raised thread '+str(sign),branch,[.65+.35*math.sin(math.pi*j/20) for j in range(21)],'gold','chest')
+        for j,t in enumerate((.12,.25,.38,.51,.64,.77,.90)):
+            cx=sign*(.105+.070*math.sin(t*math.pi*.78));cz=1.675+.255*t;lean=sign*(.025 if j%2==0 else -.025)
+            leaf=[(cx-sign*.009,cz-.018),(cx+lean*.45-sign*.014,cz-.006),(cx+lean,cz+.021),(cx+lean*.38+sign*.014,cz+.010),(cx+sign*.010,cz-.004)]
+            emblem_poly('Separate laurel leaf '+str(sign)+' '+str(j),leaf)
+    emblem_poly('Rear eight-point crest',[(0,2.005),(.028,1.966),(.078,1.948),(.030,1.929),(0,1.885),(-.030,1.929),(-.078,1.948),(-.028,1.966)],1)
+    emblem_poly('Rear crest vertical mark',[(-.010,1.90),(.010,1.90),(.010,1.855),(-.010,1.855)],1)
     # Artist-built CC0 topology, not primitive facial or finger solids.
     anatomical=json.load(open(os.path.join(SCRIPT_DIR,'assets','mh_anatomy.json'),encoding='utf-8'))
     def head_map(p):
@@ -722,7 +768,7 @@ def build_character():
             d=Vector(p)-sw;l=d.dot(sa)*.217;w=d.dot(ss)*.285;h=d.dot(sn)*.273
             curl=max(0.,l-.115);l-=curl*curl*(2.5 if sign<0 else 1.45);h+=curl*curl*(2.7 if sign<0 else 1.8)
             gv.append(origin+da*l+ds*w+dn*h)
-        ob=refined('Tailored glove - independent finger topology '+side,gv,anatomical['hand']['f'],'leather','hand.'+side)
+        ob=refined('Tailored glove - independent finger topology '+side,gv,anatomical['hand']['f'],'glove_leather','hand.'+side)
         stash(ob,'SOURCE - anatomically modeled glove '+side)
     # Hair follows the real head, with directed relief in a continuous scalp.
     # Connected scalp patch: no disconnected ear fragments or hair through cap.
@@ -751,74 +797,122 @@ def build_character():
         v=p+(p-center).normalized()*d;v.z=min(v.z,2.565);hverts.append(v)
     ob=refined('Connected sculpted scalp and nape',hverts,[[hm[i] for i in q] for q in hf],'hair','head')
     activate(ob);mod=ob.modifiers.new('Hair volume','SOLIDIFY');mod.thickness=.008;mod.thickness_clamp=.7;bpy.ops.object.modifier_apply(modifier=mod.name)
-    # Beard and moustache carved into a single dense sculpt surface.
-    br=[(2.09,.046,.061,-.175),(2.12,.134,.114,-.161),(2.17,.201,.161,-.144),
-        (2.23,.233,.170,-.128),(2.28,.237,.166,-.125),(2.33,.227,.152,-.130),
-        (2.37,.201,.123,-.147),(2.396,.156,.080,-.176)]
-    facial_bvh=BVHTree.FromPolygons([v.co.copy() for v in headob.data.vertices],
-                    [tuple(p.vertices) for p in headob.data.polygons])
-    bv=[];bf=[];n=96;rowsN=41
+    # Face-conforming beard volume with a curved cheek line and tapered chin.
+    facial_bvh=BVHTree.FromPolygons([v.co.copy() for v in headob.data.vertices],[tuple(p.vertices) for p in headob.data.polygons])
+    beard_knots=[(0,.165,.116,-.105,2.355),(.22,.211,.151,-.122,2.300),(.48,.205,.151,-.132,2.205),(.76,.126,.103,-.142,2.120),(1,.018,.024,-.145,2.065)]
+    def beard_shape(t):
+        k=min(len(beard_knots)-2,int(t*(len(beard_knots)-1)));f=t*(len(beard_knots)-1)-k
+        return tuple((1-f)*a+f*b for a,b in zip(beard_knots[k][1:],beard_knots[k+1][1:]))
+    bv=[];bf=[];n=128;rowsN=56
     for j in range(rowsN):
-        t=j/(rowsN-1);k=min(len(br)-2,int(t*(len(br)-1)));f=t*(len(br)-1)-k
-        z,rx,ry,cy=[(1-f)*a+f*b for a,b in zip(br[k],br[k+1])]
+        t=j/(rowsN-1);rx,ry,cy,z0=beard_shape(t)
         for i in range(n):
-            a=2*math.pi*i/n;w=a+.17*math.sin(5*a+3*t)*(1-t)
-            cl=.045*math.cos(13*w+2.5*t)+.029*math.cos(23*w-2*t)+.014*math.sin(41*w+3*t)
-            m=.035*math.exp(-((z-2.342)/.022)**2)*max(0,-math.sin(a))*(.45+.55*abs(math.sin(2.3*a)))
-            x=rx*math.cos(a)*(1+cl);y=cy+ry*math.sin(a)*(1+cl)-m
-            zz=z+.014*math.sin(9*a+.6*t)*(1-t)**2
-            if t>.82 and math.sin(a)<0:
-                zz+=.032*(abs(x)/.19)**1.7-.017*math.exp(-(x/.038)**2)
-            if zz>2.20 and math.sin(a)<-.16:
-                hit,normal,idx,dist=facial_bvh.ray_cast(Vector((x,-1,zz)),Vector((0,1,0)))
-                if hit is not None:
-                    relief=(.017+.012*(1-t))*(.75+.25*math.sin(16*w)**2)
-                    y=min(y,hit.y-relief)
-            bv.append((x,y,zz))
+            a=2*math.pi*i/n;front=max(0.,-math.sin(a));top_shape=(-.043*front**2.2+.018*abs(math.cos(a)))*(1-t)**1.4
+            x=rx*math.cos(a)*(1-.20*max(0.,t-.78)/.22);z=z0+top_shape+.006*math.sin(7*a+4*t)*(1-t);y=cy+ry*math.sin(a)
+            if front>.08 and z>2.16:
+                hit,normal,idx,dist=facial_bvh.ray_cast(Vector((x,-1.0,z)),Vector((0,1,0)))
+                if hit is not None:y=min(y,hit.y-.014-.003*math.sin(19*a+13*t)**2)
+            bv.append((x,y,z))
     for j in range(rowsN-1):
         for i in range(n):
             a=j*n+i;b=j*n+(i+1)%n;bf.append((a,b,b+n,a+n))
     bf.extend([tuple(reversed(range(n))),tuple(range((rowsN-1)*n,rowsN*n))])
-    PARTS.append(make_mesh('Carved beard and integrated moustache',bv,bf,['head']*len(bv),'hair'))
-    cap=rings_z('Tailored work cap',0,.004,[(2.545,.229,.200,0,'head'),(2.57,.253,.217,0,'head'),
-        (2.609,.256,.218,0,'head'),(2.646,.242,.207,0,'head'),(2.681,.190,.163,0,'head'),(2.701,.075,.067,0,'head')],'cap',64)
+    PARTS.append(make_mesh('Sculpted beard volume - cheekline and pointed chin',bv,bf,['head']*len(bv),'hair'))
+    def beard_front_y(x,z):
+        t=max(0.,min(1.,(2.355-z)/.29));rx,ry,cy,z0=beard_shape(t)
+        return cy-ry*math.sqrt(max(.04,1-(x/max(.02,rx))**2))-.020
+    for k in range(29):
+        x0=-.166+k*.01185;pts=[]
+        for j in range(7):
+            t=j/6;z=2.322-.245*t-.010*abs(x0)/.17;x=x0*(1+.12*t)+.003*math.sin(7*t+k*.8)
+            pts.append((x,beard_front_y(x,z),z))
+        tapered_path_tube('Individual beard lock '+str(k),pts,[.20,.65,1,.88,.62,.32,.02],'hair_light' if k%4==0 else 'hair','head')
+    for sign in (-1,1):
+        moustache=[(sign*.010,-.265,2.352),(sign*.042,-.277,2.365),(sign*.080,-.270,2.357),(sign*.116,-.247,2.337),(sign*.133,-.230,2.321)]
+        tapered_path_tube('Swept moustache '+str(sign),moustache,[.10,1,.92,.55,.02],'hair_light','head')
+        sideburn=[(sign*.157,-.030,2.475),(sign*.175,-.050,2.438),(sign*.177,-.072,2.393),(sign*.164,-.091,2.352)]
+        tapered_path_tube('Layered sideburn '+str(sign),sideburn,[.15,1,.75,.03],'hair','head')
+    cap=rings_z('Tailored work cap',0,.004,[(2.515,.235,.208,0,'head'),(2.54,.257,.222,0,'head'),
+        (2.579,.260,.223,0,'head'),(2.616,.246,.212,0,'head'),(2.651,.194,.168,0,'head'),(2.671,.075,.067,0,'head')],'cap',64)
     for v in cap.data.vertices:
         x,y,z=v.co;a=math.atan2(y-.004,x);f=1+.025*math.cos(8*a+.7)*max(0.,z-2.55)/.15
         v.co.x*=f;v.co.y=.004+(y-.004)*f;v.co.z+=.007*math.cos(8*a)*math.exp(-((z-2.65)/.065)**2)
     activate(cap);mod=cap.modifiers.new('Tailored cap smoothing','SUBSURF');mod.levels=1;bpy.ops.object.modifier_apply(modifier=mod.name)
-    rings_z('Cap lower seam band',0,0,[(2.545,.239,.216,0,'head'),(2.55,.251,.225,0,'head'),(2.578,.253,.225,0,'head')],'cap_shadow',48)
-    # Collar panels have an actual folded edge and lie over the existing shirt.
+    rings_z('Cap lower seam band',0,0,[(2.515,.244,.216,0,'head'),(2.522,.255,.228,0,'head'),(2.548,.257,.228,0,'head')],'cap_shadow',48)
+    # Small tailored collar leaves close to the neck, not oversized panels.
     for sign in (-1,1):
-        vv=[(sign*.075,-.155,2.184),(sign*.213,-.163,2.15),(sign*.29,-.215,2.077),
-            (sign*.17,-.290,2.005),(sign*.082,-.259,2.085),(sign*.06,-.195,2.15)]
-        ob=make_mesh('Tailored turned linen collar',vv,[(0,1,2,3,4,5)],['chest']*len(vv),'shirt');activate(ob)
-        mod=ob.modifiers.new('Collar thickness','SOLIDIFY');mod.thickness=.018;bpy.ops.object.modifier_apply(modifier=mod.name)
-        mod=ob.modifiers.new('Soft collar edges','BEVEL');mod.width=.009;mod.segments=3;bpy.ops.object.modifier_apply(modifier=mod.name);PARTS.append(ob)
+        vv=[(sign*.052,-.178,2.173),(sign*.148,-.194,2.150),(sign*.171,-.239,2.104),(sign*.111,-.270,2.066),(sign*.052,-.226,2.112)]
+        ob=make_mesh('Small tailored linen collar '+str(sign),vv,[(0,1,2,3,4)],['chest']*len(vv),'shirt')
+        activate(ob);mod=ob.modifiers.new('Collar cloth thickness','SOLIDIFY');mod.thickness=.014;bpy.ops.object.modifier_apply(modifier=mod.name)
+        mod=ob.modifiers.new('Collar softened edge','BEVEL');mod.width=.006;mod.segments=3;bpy.ops.object.modifier_apply(modifier=mod.name);PARTS.append(ob)
+    # Cap band seam and rear hair clumps; the brim now overlaps the forehead.
+    cap_seam=[(.252*math.cos(2*math.pi*j/96),.004+.221*math.sin(2*math.pi*j/96),2.548) for j in range(97)]
+    path_tube('Cap continuous lower seam',cap_seam,.0025,'cap_shadow','head')
+    for sign in (-1,1):
+        for k in range(4):
+            x=sign*(.045+.037*k);strand=[(x,.13,2.548),(x+sign*.006,.165,2.505),(x+sign*.010,.185,2.455),(x+sign*.014,.173,2.390),(x+sign*.018,.145,2.350)]
+            tapered_path_tube('Back hair lock '+str(sign)+' '+str(k),strand,[.08,.8,1,.65,.02],'hair_light' if k%3==0 else 'hair','head')
+    # Glove finger/palm seam detail, with the dark glove leather as its own material.
+    for sign,side in [(1,'L'),(-1,'R')]:
+        stitch_dashes('Glove palm seam '+side,[(sign*.790,-.118,1.270),(sign*.835,-.145,1.285),(sign*.885,-.142,1.275),(sign*.925,-.118,1.252)],.020,.009,.0018,'thread','hand.'+side)
+        for k in range(4):
+            x=sign*(.820+.026*k)
+            stitch_dashes('Glove finger seam '+side+' '+str(k),[(x,-.128,1.235),(x+sign*.006,-.142,1.205),(x+sign*.010,-.132,1.174)],.018,.008,.0014,'thread','hand.'+side)
+        stitch_dashes('Glove cuff double stitch '+side,[(sign*.73,-.17,1.49),(sign*.77,-.18,1.47),(sign*.81,-.16,1.43),(sign*.84,-.13,1.39)],.018,.008,.0017,'thread','forearm.'+side)
+    # Pouch flap seams, corner rivets and belt keepers.
+    for x,y,flip in [(.39,-.256,-1),(-.34,.26,1)]:
+        flap=[(x-.155,y+flip*.105,1.38),(x+.155,y+flip*.105,1.38),(x+.143,y+flip*.125,1.23),(x+.065,y+flip*.135,1.19),(x-.132,y+flip*.125,1.24)]
+        stitch_dashes('Pouch flap perimeter stitching',flap+[flap[0]],.018,.009,.0018,'thread','pelvis')
+        for dx in (-.115,.115):ell('Pouch corner rivet',(x+dx,y+flip*.142,1.345),(.012,.006,.012),'metal','pelvis',12)
+    for x in (-.22,0,.22):path_tube('Belt keeper loop '+str(x),[(x,-.365,1.46),(x,-.378,1.42),(x,-.365,1.38)],.012,'leather_light','pelvis')
+    # Reinforced trouser knees, outer seams and boot panel construction.
+    for sign,side in [(1,'L'),(-1,'R')]:
+        patch=[(sign*.245,-.195,.655),(sign*.385,-.195,.655),(sign*.405,-.202,.535),(sign*.365,-.207,.505),(sign*.255,-.205,.520)]
+        ob=plate('Trouser reinforced knee panel '+side,patch,.018,'leather','shin.'+side)
+        activate(ob);mod=ob.modifiers.new('Knee panel soft bevel','BEVEL');mod.width=.012;mod.segments=3;bpy.ops.object.modifier_apply(modifier=mod.name)
+        stitch_dashes('Knee panel stitch '+side,patch+[patch[0]],.022,.010,.0018,'thread','shin.'+side)
+        outer=[(sign*.455,-.15,1.13),(sign*.470,-.16,.96),(sign*.450,-.17,.79),(sign*.420,-.18,.64)]
+        tapered_path_tube('Trouser outer seam '+side,outer,[.25,1,1,.25],'leather_light','thigh.'+side)
+        cuff=[(sign*.331+.196*math.cos(2*math.pi*j/80),.205*math.sin(2*math.pi*j/80),.505) for j in range(81)]
+        stitch_dashes('Boot cuff stitching '+side,cuff,.024,.010,.0017,'thread','shin.'+side)
+        shaft=[(sign*.331,-.142,.43),(sign*.331,-.166,.36),(sign*.332,-.182,.27),(sign*.332,-.205,.19)]
+        tapered_path_tube('Boot front panel seam '+side,shaft,[.25,1,1,.25],'leather_light','shin.'+side)
+        toe=[(sign*.205,-.345,.142),(sign*.255,-.357,.177),(sign*.332,-.365,.185),(sign*.409,-.357,.177),(sign*.459,-.345,.142),(sign*.430,-.355,.095),(sign*.332,-.365,.082),(sign*.234,-.355,.095)]
+        toeob=plate('Layered boot toe cap '+side,toe,.018,'leather_light','foot.'+side)
+        activate(toeob);mod=toeob.modifiers.new('Toe cap edge bevel','BEVEL');mod.width=.009;mod.segments=3;bpy.ops.object.modifier_apply(modifier=mod.name)
+        stitch_dashes('Boot toe cap stitches '+side,toe+[toe[0]],.020,.009,.0015,'thread','foot.'+side)
+    visor=[(-.155,-.205,2.532),(-.112,-.265,2.516),(0,-.282,2.510),(.112,-.265,2.516),(.155,-.205,2.532)]
+    vis=plate('Soft work cap front visor',visor,.026,'cap_shadow','head')
+    activate(vis);mod=vis.modifiers.new('Visor rounded edge','BEVEL');mod.width=.012;mod.segments=3;bpy.ops.object.modifier_apply(modifier=mod.name)
+    layer_report['reference_detail_layers']={'L0':'six-view reference silhouette','L1':'face-conforming beard, fitted hands, axe blade and garment panels',
+        'L2':'collar, glove, pouch, knee and boot panel construction','L3':'hair locks, laurel leaves, stitches, rivets and hardware',
+        'L4':'material-specific CC0 PBR maps with local wear/fold masks','L5':'armature and ten actions retained'}
     layer_report['artist_anatomy']={'source':anatomical['source'],'license':anatomical['license'],
         'head_faces':len(anatomical['head']['f']),'hand_faces_each':len(anatomical['hand']['f']),
         'eyes':'one anatomical eyeball per socket, iris and pupil painted, eyebrows painted on skin'}
-    # A real tapered forged blade in an oblique plane, rather than a pair of
-    # overlapping plates: both front and side views show the cutting profile.
+    # Broad forged hatchet with a shaped cutting edge and wrapped ash haft.
     grip=Vector((-.89,-.085,1.30));socket=Vector((-1.10,-.43,.81))
-    rod('Axe ash haft',grip,socket,.039,'wood','hand.R',.032)
-    axis=Vector((-.64,-.768,0)).normalized();normal=Vector((-axis.y,axis.x,0))
-    outline=[(-.125,.91,.054),(.03,.96,.067),(.135,.87,.046),(.18,.76,.032),
-             (.275,.53,.014),(.245,.48,.010),(.16,.515,.012),(.07,.59,.021),(-.03,.73,.039),(-.12,.80,.054)]
-    vv=[]
-    for side in [-1,1]:
-        for u,z,t in outline:
-            p=Vector((socket.x,socket.y,z))+axis*u+normal*t*side
-            vv.append(p)
-    n=len(outline);ff=[tuple(range(n-1,-1,-1)),tuple(range(n,2*n))]
-    for i in range(n):j=(i+1)%n;ff.append((i,j,j+n,i+n))
-    ob=make_mesh('Tapered forged axe head',vv,ff,['hand.R']*len(vv),'metal')
-    ob.data.materials.append(MAT['steel_edge'])
-    for i,p in enumerate(ob.data.polygons):
-        if i in (5,6,7,8):p.material_index=1
-    activate(ob);mod=ob.modifiers.new('Forged edge micro bevel','BEVEL');mod.width=.008;mod.segments=2;bpy.ops.object.modifier_apply(modifier=mod.name)
-    PARTS.append(ob)
-    # Rivet and shaft socket are independent manufactured components.
-    rod('Axe transverse pin',socket-normal*.065,socket+normal*.065,.034,'gold','hand.R')
+    rod('Axe ash haft - tapered',grip,socket,.038,'wood','hand.R',.027)
+    shaft_axis=(socket-grip).normalized();shaft_u=Vector((0,1,0));shaft_u=(shaft_u-shaft_axis*shaft_u.dot(shaft_axis)).normalized();shaft_v=shaft_axis.cross(shaft_u).normalized()
+    for strand in range(2):
+        pts=[]
+        for j in range(81):
+            t=.08+.25*j/80;ang=2*math.pi*(15*t+strand*.5)
+            pts.append(tuple(grip.lerp(socket,t)+.034*(shaft_u*math.cos(ang)+shaft_v*math.sin(ang))))
+        path_tube('Axe leather grip wrap '+str(strand),pts,.0035,'leather_light','hand.R')
+    blade_outline=[(-1.045,-.438,.902),(-1.150,-.438,.958),(-1.245,-.438,.947),(-1.318,-.438,.888),(-1.365,-.438,.800),(-1.369,-.438,.704),(-1.341,-.438,.620),(-1.305,-.438,.565),(-1.270,-.438,.572),(-1.235,-.438,.635),(-1.178,-.438,.720),(-1.105,-.438,.790)]
+    blade=plate('Forged broad axe blade',blade_outline,.078,'metal','hand.R')
+    activate(blade);mod=blade.modifiers.new('Forged blade bevels','BEVEL');mod.width=.014;mod.segments=4;bpy.ops.object.modifier_apply(modifier=mod.name)
+    edge_outline=[(-1.318,-.454,.888),(-1.365,-.454,.800),(-1.369,-.454,.704),(-1.341,-.454,.620),(-1.305,-.454,.565),(-1.287,-.454,.585),(-1.322,-.454,.660),(-1.343,-.454,.746),(-1.340,-.454,.826)]
+    edge=plate('Sharpened steel cutting edge',edge_outline,.012,'steel_edge','hand.R')
+    activate(edge);mod=edge.modifiers.new('Cutting edge micro bevel','BEVEL');mod.width=.004;mod.segments=2;bpy.ops.object.modifier_apply(modifier=mod.name)
+    socket_axis=(socket-grip).normalized();rod('Axe forged socket collar',socket-socket_axis*.052,socket+socket_axis*.055,.050,'metal','hand.R',.044)
+    ell('Axe socket rivet',(-1.118,-.490,.835),(.018,.009,.018),'steel_edge','hand.R',16)
+    for side in (-1,1):
+        grain=[]
+        for j in range(17):
+            t=.18+.62*j/16;grain.append(tuple(grip.lerp(socket,t)+shaft_u*(side*.020)+shaft_v*.018))
+        tapered_path_tube('Axe haft wood grain '+str(side),grain,[.08,.35,.45,.38,.18,.05]+[.04]*11,'wood','hand.R')
     # The archive is deliberately not selected or exported to GLB.
     stash(tabard,'02_BODY-FITTED TABARD - finished surface')
     log('Anatomical topology and layers: '+json.dumps(layer_report))
@@ -836,7 +930,7 @@ def add_surface_textures(mesh):
             co=mesh.data.vertices[mesh.data.loops[li].vertex_index].co
             uv.data[li].uv=(co[axes[0]]*1.65,co[axes[1]]*1.65)
     uv.active_render=True
-    kinds={'skin':'skin','shirt':'fabric','shirt_shadow':'fabric','blue':'fabric','blue_light':'fabric','pants':'fabric','leather':'leather','leather_light':'leather','boots':'leather','cap':'fabric','cap_shadow':'fabric','hair':'hair','hair_light':'hair','rope':'fiber','wood':'wood','metal':'metal','steel_edge':'metal','gold':'metal','sole':'leather'}
+    kinds={'skin':'skin','shirt':'fabric','shirt_shadow':'fabric','blue':'fabric','blue_light':'fabric','pants':'fabric','leather':'leather','leather_light':'leather','glove_leather':'leather','boots':'leather','cap':'fabric','cap_shadow':'fabric','hair':'hair','hair_light':'hair','rope':'fiber','wood':'wood','metal':'metal','steel_edge':'metal','gold':'metal','sole':'leather'}
     N=256
     u,v=np.meshgrid(np.arange(N,dtype=np.float32)/N,np.arange(N,dtype=np.float32)/N)
     tau=2*np.pi
@@ -1088,6 +1182,152 @@ def add_region_paint(mesh):
                 uv.data[li].uv=((vi%3+u0)/3,(vi//3+v0)/2)
         log('Localized paint atlas '+key)
     return {'method':'six position-dependent material projections; seam, fold, hair-flow and wear masks','CC0_scans':sources}
+
+
+def add_region_paint(mesh):
+    """Bake material-specific UV atlases from actual Poly Haven CC0 PBR source maps."""
+    import numpy as np, urllib.request
+    uv=mesh.data.uv_layers.active
+    keys=['shirt','shirt_shadow','blue','pants','leather','leather_light','glove_leather','boots','cap','cap_shadow','hair','wood','metal','steel_edge','gold','sole','rope']
+    T=384;H=2*T;W=3*T
+    q,r=np.meshgrid(np.linspace(0,1,T,dtype=np.float32),np.linspace(0,1,T,dtype=np.float32))
+    directions=[(1,-1,0,2),(1,1,0,2),(0,-1,1,2),(0,1,1,2),(2,1,0,1),(2,-1,0,1)]
+    def rgba_image(mat,key,suffix,arr,space):
+        im=bpy.data.images.new('Region_'+key+'_'+suffix,width=W,height=H,alpha=False);im.colorspace_settings.name=space
+        data=np.ones((H,W,4),np.float32);data[:,:,:3]=np.clip(arr,0,1);im.pixels.foreach_set(data.ravel());im.update();im.pack()
+        node=mat.node_tree.nodes.new('ShaderNodeTexImage');node.image=im;node.extension='EXTEND';return node
+    def srgb(a):return np.where(a<=.0031308,12.92*a,1.055*np.power(np.clip(a,0,1),1/2.4)-.055)
+    def read_map(path,non_color=True):
+        im=bpy.data.images.load(path,check_existing=False)
+        if non_color:im.colorspace_settings.name='Non-Color'
+        w,h=im.size;px=np.empty(len(im.pixels),np.float32);im.pixels.foreach_get(px)
+        arr=px.reshape((h,w,4))[:,:,:3].copy();bpy.data.images.remove(im);return arr
+    def get_entry(level,names):
+        for name in names:
+            entry=level.get(name)
+            if isinstance(entry,dict):
+                fileinfo=entry.get('jpg') or entry.get('png') or entry.get('exr')
+                if isinstance(fileinfo,dict) and fileinfo.get('url'):return name,fileinfo
+        return None,None
+    def load_asset(slug):
+        cache=os.path.join(OUTPUT_DIR,'polyhaven_cache',slug);os.makedirs(cache,exist_ok=True)
+        req=urllib.request.Request('https://api.polyhaven.com/files/'+slug,headers={'User-Agent':'RTS-HumanPeasant/0.7.0 (https://github.com/NOB-CSI/RTS-Blender-Cloud; PBR character assets)'})
+        with urllib.request.urlopen(req,timeout=30) as response:meta=json.load(response)
+        texroot=meta.get('textures') or meta;level=texroot.get('1k') or texroot.get('2k')
+        if level is None:raise RuntimeError('Poly Haven asset has no 1K/2K set: '+slug)
+        names={'diff':('diff','diffuse'),'normal':('nor_gl','nor_dx'),'rough':('rough','roughness'),'ao':('ao',),'disp':('disp','displacement'),'metal':('metal',)}
+        maps={};used={};normal_type=''
+        for label,aliases in names.items():
+            key,info=get_entry(level,aliases)
+            if not info:continue
+            ext='jpg' if 'jpg' in level.get(key,{}) else ('png' if 'png' in level.get(key,{}) else 'exr')
+            local=os.path.join(cache,label+'.'+ext)
+            if not os.path.isfile(local) or os.path.getsize(local)<1024:
+                req=urllib.request.Request(info['url'],headers={'User-Agent':'RTS-HumanPeasant/0.7.0 (https://github.com/NOB-CSI/RTS-Blender-Cloud; PBR map download)'})
+                with urllib.request.urlopen(req,timeout=60) as response:raw=response.read(20*1024*1024)
+                with open(local,'wb') as out:out.write(raw)
+            maps[label]=read_map(local,non_color=(label!='diff'));used[label]=info['url']
+            if label=='normal':normal_type=key
+        if 'diff' not in maps or 'normal' not in maps or 'rough' not in maps:raise RuntimeError('Missing diffuse/normal/rough maps for '+slug+': '+str(list(maps)))
+        used['normal_type']=normal_type
+        return maps,{'asset':slug,'license':'CC0','maps':used,'api':'https://api.polyhaven.com/files/'+slug}
+    source_maps={};source_report={}
+    for kind,slug in {'fabric':'rough_linen','leather':'brown_leather','wood':'fine_grained_wood','metal':'metal_plate_02'}.items():
+        source_maps[kind],source_report[kind]=load_asset(slug);log('Loaded Poly Haven CC0 maps '+slug+': '+','.join(source_maps[kind].keys()))
+    def sample(arr,uu,vv):
+        h,w=arr.shape[:2];ix=np.mod(np.floor(np.mod(uu,1)*(w-1)).astype(np.int32),w);iy=np.mod(np.floor(np.mod(vv,1)*(h-1)).astype(np.int32),h)
+        return arr[iy,ix]
+    material_kind={'shirt':'fabric','shirt_shadow':'fabric','blue':'fabric','pants':'fabric','cap':'fabric','cap_shadow':'fabric',
+        'leather':'leather','leather_light':'leather','glove_leather':'leather','boots':'leather','sole':'leather',
+        'wood':'wood','metal':'metal','steel_edge':'metal','gold':'metal','hair':'hair','rope':'fiber'}
+    for ki,key in enumerate(keys):
+        mat=MAT[key];polys=[p for p in mesh.data.polygons if mesh.data.materials[p.material_index]==mat]
+        if not polys:continue
+        ids=sorted({i for p in polys for i in p.vertices});coords=np.array([mesh.data.vertices[i].co[:] for i in ids],np.float32)
+        lo=coords.min(axis=0)-.012;hi=coords.max(axis=0)+.012;span=np.maximum(.035,hi-lo)
+        base=np.array(mat.diffuse_color[:3],np.float32);bsdf=mat.node_tree.nodes.get('Principled BSDF')
+        rough=float(bsdf.inputs['Roughness'].default_value);metal=float(bsdf.inputs['Metallic'].default_value)
+        for node in list(mat.node_tree.nodes):
+            if node.type not in ('BSDF_PRINCIPLED','OUTPUT_MATERIAL'):mat.node_tree.nodes.remove(node)
+        col=np.zeros((H,W,3),np.float32);nm=np.zeros_like(col);rm=np.zeros_like(col);height_atlas=np.zeros_like(col)
+        kind=material_kind[key];src=source_maps.get(kind)
+        for vi,(axis,sign,a,b) in enumerate(directions):
+            p=[None,None,None];p[a]=lo[a]+q*span[a];p[b]=lo[b]+r*span[b];p[axis]=np.full_like(q,hi[axis] if sign>0 else lo[axis])
+            x,y,z=p;ax=np.abs(x);rng=np.random.default_rng(9000+ki*11+vi);grain=rng.random(q.shape,dtype=np.float32)-.5
+            broad=.34*np.sin(13*x+5*y+8*z)+.20*np.cos(25*z-9*x+12*y)+.10*np.sin(49*x+31*y+13*z)
+            ga=lambda d,w:np.exp(-(d/w)**2);crease=np.zeros_like(q);stitch=np.zeros_like(q);wear=np.zeros_like(q);flow=np.zeros_like(q)
+            if key in ('shirt','shirt_shadow'):
+                crease=.38*ga(z-1.69+.15*(ax-.56)+.13*y,.025)+.25*ga(z-1.81+.19*(ax-.56)-.11*y,.025)+.18*ga(z-1.45-.14*x,.022)
+                stitch=ga(z-1.70+.13*(ax-.55),.006)*(.15+.85*(np.cos(430*x+70*y)>.25))*.12
+            elif key=='blue':
+                crease=.22*ga(z-1.49+.13*x+.10*y,.04)+.19*ga(z-1.67-.22*x,.025)
+                wear=.13*ga(ax-(.34+.045*np.sin(z*8)),.021)+.17*ga(z-.88-.13*ax,.028)
+                stitch=.20*ga(ax-(.34+.045*np.sin(z*8)),.005)*(np.sin(310*z)>.1)
+            elif key=='pants':
+                crease=.36*ga(z-.68-.26*y+.10*ax,.024)+.30*ga(z-.82+.21*y-.08*ax,.028)+.21*ga(z-1.04+.18*y,.035)
+                seam=(ax-(.485+.027*np.sin(z*6))) if axis==1 else y+.03*np.sin(z*5)
+                stitch=.32*ga(seam,.006)*(np.cos(290*z)>.05);wear=.14*ga(seam,.022)
+            elif key in ('leather','leather_light','glove_leather','boots','sole'):
+                if key in ('boots','sole'):
+                    crease=.27*ga(z-.16-.09*y,.015)+.25*ga(z-.28+.13*y,.017)+.20*ga(z-.37+.10*y,.020)
+                    seam=(ax-.332) if axis==1 else y+.016;stitch=.34*ga(seam,.006)*(np.cos(330*z)>.1);wear=.18*ga(z-.08,.018)+.12*ga(seam,.018)
+                else:
+                    glove=ax>.62;cuff=ga(z-1.48+.18*(ax-.74),.019)*glove
+                    crease=.30*cuff+.20*ga(z-1.23+.22*(ax-.84),.020)*glove+.15*ga(z-1.14+.08*np.sin(34*x),.012)*glove
+                    seam=np.minimum(abs(ax-.265),abs(ax-.48));pouch=(~glove)&(z>1.)&(z<1.45)
+                    stitch=.32*(ga(seam,.006)*(np.cos(360*z)>.1)*pouch+ga(z-1.36,.006)*(np.cos(370*x+120*y)>.1)*pouch+ga(z-1.49+.18*(ax-.74),.006)*(np.cos(430*x+100*y)>.1)*glove)
+                    wear=.14*ga(seam,.018)*pouch+.22*cuff+.10*ga(z-1.42,.015)*(~glove)
+            elif key=='hair':
+                a0=np.arctan2(x,y-.025);curve=x/(.10+.24*np.clip((z-2.09)/.30,0,1))+.075*np.sin(14*z)
+                phase=curve*55+np.sin(31*z+6*x);flow=.27*np.sin(phase)+.13*np.sin(phase*2.31)+.08*np.cos(phase*4.12)
+                if vi in (1,2,3):flow=.24*np.sin(a0*39+z*7)+.12*np.sin(a0*77-z*11)
+                crease=.10*ga(z-2.355+.08*(ax-.07)**2,.010)*(ax<.12);wear=.12*ga(z-2.27,.12)
+            elif key in ('cap','cap_shadow'):
+                theta=np.arctan2(y,x);panel=np.sin(theta*4+.1);crease=.18*ga(panel,.11)+.16*ga(z-2.574,.007)
+                stitch=.28*ga(panel,.045)*(np.cos(220*z+100*np.sqrt(x*x+y*y))>.1);wear=.13*ga(z-2.59,.015)
+            elif key=='wood':flow=.23*np.sin(90*x-21*z+2*np.sin(19*z))+.12*np.sin(183*x-40*z)
+            elif key in ('metal','steel_edge','gold'):flow=.13*np.sin(77*x+13*z+19*y)+.07*np.cos(149*z-41*x);wear=.18*ga(z-.54,.10)+.12*np.maximum(0,np.sin(17*x+11*y+31*z))
+            else:flow=.17*np.sin(120*x+120*z)+.12*np.sin(180*y+80*z)
+            uu=q*2.5+.17*vi;vv=r*3.0+.11*ki
+            if src:
+                diff=sample(src['diff'],uu,vv);luma=diff[:,:,0]*.2126+diff[:,:,1]*.7152+diff[:,:,2]*.0722
+                fine=np.clip(luma/(float(luma.mean())+1e-6),.55,1.45)-1;rough_src=sample(src['rough'],uu,vv)[:,:,0]
+                normal_src=sample(src['normal'],uu,vv)*2-1
+                if source_report[kind]['maps'].get('normal_type')=='nor_dx':normal_src[:,:,1]*=-1
+                disp_src=sample(src['disp'],uu,vv)[:,:,0] if 'disp' in src else fine
+                ao_src=sample(src['ao'],uu,vv)[:,:,0] if 'ao' in src else np.ones_like(q)
+                metal_src=sample(src['metal'],uu,vv)[:,:,0] if 'metal' in src else np.full_like(q,metal)
+            else:
+                fine=.045*np.sin(390*q)*np.cos(390*r)+.035*grain;rough_src=np.full_like(q,rough)
+                normal_src=np.zeros((T,T,3),np.float32);normal_src[:,:,2]=1;disp_src=fine;ao_src=np.ones_like(q);metal_src=np.full_like(q,metal)
+            height=.10*broad+flow*.35+fine*.25-.65*crease+.28*stitch+.12*(disp_src-.5)
+            dx=(np.roll(height,-1,axis=1)-np.roll(height,1,axis=1))*1.45;dy=(np.roll(height,-1,axis=0)-np.roll(height,1,axis=0))*1.45
+            generated=np.stack((-dx,-dy,np.ones_like(dx)),axis=2);generated/=np.linalg.norm(generated,axis=2,keepdims=True)
+            combined=normal_src*.52+generated*.48;combined/=np.maximum(1e-6,np.linalg.norm(combined,axis=2,keepdims=True))
+            tone=np.clip(1+.16*broad+.32*fine+flow-.68*crease+wear,.45,1.55)
+            rgb=np.clip(base[None,None,:]*tone[:,:,None]*(.94+.06*ao_src[:,:,None]),0,1)
+            roughness=np.clip(rough*(.72+.28*rough_src)-.10*wear+.09*crease+.04*broad,.13,.99)
+            metallic=np.clip(metal_src if kind=='metal' else metal,0,1);y0=(vi//3)*T;x0=(vi%3)*T
+            col[y0:y0+T,x0:x0+T]=srgb(rgb);nm[y0:y0+T,x0:x0+T]=combined*.5+.5
+            rm[y0:y0+T,x0:x0+T]=np.stack((np.ones_like(q),roughness,metallic),axis=2)
+            height_atlas[y0:y0+T,x0:x0+T]=np.repeat(np.clip(height*.5+.5,0,1)[:,:,None],3,axis=2)
+        c=rgba_image(mat,key,'cc0_basecolor',col,'sRGB');mat.node_tree.links.new(c.outputs['Color'],bsdf.inputs['Base Color'])
+        n=rgba_image(mat,key,'cc0_normal',nm,'Non-Color');nn=mat.node_tree.nodes.new('ShaderNodeNormalMap');nn.inputs['Strength'].default_value=.72;mat.node_tree.links.new(n.outputs['Color'],nn.inputs['Color'])
+        h=rgba_image(mat,key,'detail_height',height_atlas,'Non-Color');bump=mat.node_tree.nodes.new('ShaderNodeBump')
+        bump.inputs['Strength'].default_value=.10;bump.inputs['Distance'].default_value=.008
+        mat.node_tree.links.new(h.outputs['Color'],bump.inputs['Height']);mat.node_tree.links.new(nn.outputs['Normal'],bump.inputs['Normal']);mat.node_tree.links.new(bump.outputs['Normal'],bsdf.inputs['Normal'])
+        mr=rgba_image(mat,key,'cc0_metalrough',rm,'Non-Color');sep=mat.node_tree.nodes.new('ShaderNodeSeparateColor')
+        mat.node_tree.links.new(mr.outputs['Color'],sep.inputs['Color']);mat.node_tree.links.new(sep.outputs['Green'],bsdf.inputs['Roughness']);mat.node_tree.links.new(sep.outputs['Blue'],bsdf.inputs['Metallic'])
+        for poly in polys:
+            axis=max(range(3),key=lambda k:abs(poly.normal[k]));sign=1 if poly.normal[axis]>0 else -1
+            vi=next(i for i,(a,b,_,__) in enumerate(directions) if a==axis and b==sign);_,_,a,b=directions[vi]
+            for li in poly.loop_indices:
+                co=mesh.data.vertices[mesh.data.loops[li].vertex_index].co
+                u0=max(.004,min(.996,(co[a]-lo[a])/span[a]));v0=max(.004,min(.996,(co[b]-lo[b])/span[b]))
+                uv.data[li].uv=((vi%3+u0)/3,(vi//3+v0)/2)
+        log('CC0 PBR region atlas: '+key)
+    return {'method':'six-direction atlas with real diffuse, normal-GL, roughness, AO and displacement maps plus local wear masks',
+        'CC0_scans':source_report,'attribution':'3D assets and source textures from Poly Haven (https://polyhaven.com), CC0; live API User-Agent used.'}
 
 def join_and_skin(armature):
     if not PARTS:
@@ -1353,11 +1593,14 @@ def validate_glb(path, blended_vertices, ground_report=None, sculpt_report=None)
                   and all(animated.get(name, 0) > 0 for name in REQUIRED_CLIPS)
                   and all('JOINTS_0' in p['attributes'] and 'WEIGHTS_0' in p['attributes']
                           for m in data.get('meshes',[]) for p in m['primitives']))
-    passed = passed and len(data.get('images',[])) >= 10 and set(REQUIRED_CLIPS).issubset(clip_names) and sum('normalTexture' in m for m in data.get('materials',[])) >=10 and sum('metallicRoughnessTexture' in m.get('pbrMetallicRoughness',{}) for m in data.get('materials',[]))>=10
+    pbr_sources = (sculpt_report or {}).get('regional_paint',{}).get('CC0_scans',{})
+    passed = passed and len(pbr_sources)>=4 and len(data.get('images',[])) >= 10 and set(REQUIRED_CLIPS).issubset(clip_names) and sum('normalTexture' in m for m in data.get('materials',[])) >=10 and sum('metallicRoughnessTexture' in m.get('pbrMetallicRoughness',{}) for m in data.get('materials',[]))>=10
     report = {
         'status': 'PASS' if passed else 'FAIL',
         'blender_version': bpy.app.version_string,
-        'asset_version': '0.6.1',
+        'asset_version': '0.7.0',
+        'polyhaven_cc0_source_count': len(pbr_sources),
+        'polyhaven_attribution': '3D assets and source textures from Poly Haven (https://polyhaven.com), CC0',
         'blended_vertices_in_blender': blended_vertices,
         'glb_bytes': os.path.getsize(path),
         'triangles': sum(data['accessors'][p['indices']]['count']//3 for m in data.get('meshes',[]) for p in m['primitives'] if 'indices' in p and p.get('mode',4)==4),

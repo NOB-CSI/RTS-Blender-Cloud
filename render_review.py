@@ -67,9 +67,9 @@ def main():
     sc.render.resolution_x=a.size;sc.render.resolution_y=a.size;sc.render.resolution_percentage=100
     sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGB'
     sc.render.film_transparent=False
-    sc.view_settings.view_transform='Standard'
+    sc.view_settings.view_transform='AgX'
     sc.world=bpy.data.worlds.new('Review world');sc.world.use_nodes=True
-    bg=sc.world.node_tree.nodes.get('Background');bg.inputs['Color'].default_value=(.13,.13,.13,1);bg.inputs['Strength'].default_value=.7
+    bg=sc.world.node_tree.nodes.get('Background');bg.inputs['Color'].default_value=(.72,.72,.72,1);bg.inputs['Strength'].default_value=.7
     for name,xyz,power in [('Key',(3,-4,5),4),('Fill',(-4,-2,3),2),('Rim',(1,4,4),3),('Bottom',(1,-1,-3),1)]:
         ld=bpy.data.lights.new('Review '+name,'AREA');ld.energy=power*span*span*45;ld.shape='DISK';ld.size=span*1.5
         lamp=bpy.data.objects.new(ld.name,ld);sc.collection.objects.link(lamp)
@@ -85,7 +85,7 @@ def main():
         xmin,xmax=min(p.x for p in projected),max(p.x for p in projected)
         ymin,ymax=min(p.y for p in projected),max(p.y for p in projected)
         mid=center+q@Vector(((xmin+xmax)/2,(ymin+ymax)/2,0))
-        cd.ortho_scale=max(xmax-xmin,ymax-ymin)*1.16
+        cd.ortho_scale=max(xmax-xmin,ymax-ymin)*1.05
         cam.location=mid+Vector(d).normalized()*span*4
         cam.rotation_mode='QUATERNION';cam.rotation_quaternion=q
         sc.render.filepath=str(out/(name+'.png'))
@@ -104,6 +104,11 @@ def main():
         ('back_detail',(0,1,0),(0,0,1),(0,0,2.12),1.40),
         ('belt_gear',(0,-1,0),(0,0,1),(0,0,1.29),1.40),
         ('glove_left',(0,-1,0),(0,0,1),(0.88,0,1.32),.78),
+        ('glove_right',(0,-1,0),(0,0,1),(-.88,0,1.32),.78),
+        ('tabard_emblem',(0,-1,0),(0,0,1),(0,-.42,1.80),.72),
+        ('pouch_detail',(0,-1,0),(0,0,1),(.39,-.30,1.26),.62),
+        ('boot_profile',(-1,0,0),(0,0,1),(-.33,0,.29),.78),
+        ('axe_profile',(-1,0,0),(0,0,1),(-1.24,-.43,.77),.62),
         ('axe_right',(0,-1,0),(0,0,1),(-1.29,0,.96),1.24),
         ('boots',(0,-1,0),(0,0,1),(0,0,.40),1.18),
         ('sole_detail',(0,0,-1),(0,1,0),(0,0,.1),1.42)]
