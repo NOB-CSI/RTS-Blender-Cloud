@@ -1322,7 +1322,7 @@ def add_region_paint(mesh):
             tone=np.clip(1+.16*broad+.32*fine+flow-.68*crease+wear,.45,1.55)
             rgb=np.clip(base[None,None,:]*tone[:,:,None]*(.94+.06*ao_src[:,:,None]),0,1)
             roughness=np.clip(rough*(.72+.28*rough_src)-.10*wear+.09*crease+.04*broad,.13,.99)
-            metallic=np.clip(metal_src if kind=='metal' else metal,0,1);y0=(vi//3)*T;x0=(vi%3)*T
+            metallic=np.clip(metal_src,0,1) if kind=='metal' else np.full_like(q,metal);y0=(vi//3)*T;x0=(vi%3)*T
             col[y0:y0+T,x0:x0+T]=srgb(rgb);nm[y0:y0+T,x0:x0+T]=combined*.5+.5
             rm[y0:y0+T,x0:x0+T]=np.stack((np.ones_like(q),roughness,metallic),axis=2)
             height_atlas[y0:y0+T,x0:x0+T]=np.repeat(np.clip(height*.5+.5,0,1)[:,:,None],3,axis=2)
