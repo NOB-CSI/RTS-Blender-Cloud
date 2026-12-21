@@ -1,12 +1,79 @@
 {
   "status": "PASS",
   "blender_version": "5.3.1",
-  "asset_version": "0.3.1",
+  "asset_version": "0.4.0",
   "blended_vertices_in_blender": 1528,
-  "glb_bytes": 4114748,
-  "triangles": 41604,
-  "image_count": 18,
-  "exported_vertices": 40440,
+  "glb_bytes": 7246316,
+  "triangles": 50808,
+  "image_count": 54,
+  "normal_map_materials": 18,
+  "metalrough_map_materials": 18,
+  "ground_contact": {
+    "method": "vertical root correction at integer frames, no horizontal IK",
+    "clips": {
+      "Idle": {
+        "frames": 37,
+        "max_root_correction": 0.01099999662861228,
+        "max_ground_height_error": 7.911026477826211e-08,
+        "scope": "foot weighted vertices"
+      },
+      "Walk": {
+        "frames": 25,
+        "max_root_correction": 0.06606751954555512,
+        "max_ground_height_error": 7.724761962903115e-08,
+        "scope": "foot weighted vertices"
+      },
+      "Run": {
+        "frames": 17,
+        "max_root_correction": 0.05768197500705719,
+        "max_ground_height_error": 6.607174873364541e-08,
+        "scope": "foot weighted vertices"
+      },
+      "Attack": {
+        "frames": 23,
+        "max_root_correction": 0.0975549322962761,
+        "max_ground_height_error": 1.3136863708483604e-07,
+        "scope": "foot weighted vertices"
+      },
+      "Chop": {
+        "frames": 29,
+        "max_root_correction": 0.0975549322962761,
+        "max_ground_height_error": 7.911026477826211e-08,
+        "scope": "foot weighted vertices"
+      },
+      "Mine": {
+        "frames": 33,
+        "max_root_correction": 0.15229805088043213,
+        "max_ground_height_error": 1.369565725325289e-07,
+        "scope": "foot weighted vertices"
+      },
+      "Build": {
+        "frames": 25,
+        "max_root_correction": 0.06370425498485566,
+        "max_ground_height_error": 8.791685105619118e-10,
+        "scope": "foot weighted vertices"
+      },
+      "Repair": {
+        "frames": 25,
+        "max_root_correction": 0.15472437715530396,
+        "max_ground_height_error": 1.0192394256716697e-08,
+        "scope": "foot weighted vertices"
+      },
+      "Carry": {
+        "frames": 29,
+        "max_root_correction": 0.06687324023246766,
+        "max_ground_height_error": 1.0156631469714072e-07,
+        "scope": "foot weighted vertices"
+      },
+      "Death": {
+        "frames": 41,
+        "max_root_correction": 0.2990586338043213,
+        "max_ground_height_error": 1.0156631469714072e-07,
+        "scope": "full mesh"
+      }
+    }
+  },
+  "exported_vertices": 48530,
   "all_primitives_have_skin_attributes": true,
   "mesh_count": 1,
   "material_count": 22,

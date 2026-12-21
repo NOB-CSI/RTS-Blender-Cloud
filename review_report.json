@@ -1,7 +1,7 @@
 {
   "status": "RENDERED",
   "source": "Human_Peasant.glb",
-  "source_sha256": "41975c56f8b328ddbd4bf2877bd063c62c9e15700a2d5d7227c94c81a54b5d79",
+  "source_sha256": "9bb0fd5ecf35456e47d1c2cfc0c1dab547d56e38a7460ff2441656d859878a2d",
   "blender_version": "5.3.1",
   "engine": "Cycles CPU",
   "pose": "rest pose",
@@ -17,13 +17,13 @@
   ],
   "bounds": [
     [
-      -1.5785497426986694,
-      -0.9999999403953552,
-      -1.0
+      -1.617464542388916,
+      -0.5891002416610718,
+      -0.005000215023756027
     ],
     [
       1.0312623977661133,
-      0.9999999403953552,
+      0.36287403106689453,
       2.700000047683716
     ]
   ],
@@ -256,7 +256,7 @@
           "frame": 41.0
         }
       ],
-      "max_matrix_change": 2.1447624424303626,
+      "max_matrix_change": 2.144762442053846,
       "status": "SAMPLED"
     }
   }
