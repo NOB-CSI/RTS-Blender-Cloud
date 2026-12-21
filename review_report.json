@@ -1,7 +1,7 @@
 {
   "status": "RENDERED",
   "source": "Human_Peasant.glb",
-  "source_sha256": "9bb0fd5ecf35456e47d1c2cfc0c1dab547d56e38a7460ff2441656d859878a2d",
+  "source_sha256": "306fd046274b0e7ac9d1070d39ad002a6a027ceac3bd3e1a8e82a370bb23e4a3",
   "blender_version": "5.3.1",
   "engine": "Cycles CPU",
   "pose": "rest pose",
@@ -17,17 +17,28 @@
   ],
   "bounds": [
     [
-      -1.617464542388916,
-      -0.5891002416610718,
-      -0.005000215023756027
+      -1.6211844682693481,
+      -0.5701583027839661,
+      -0.01200028695166111
     ],
     [
-      1.0312623977661133,
-      0.36287403106689453,
+      1.0302414894104004,
+      0.4038596451282501,
       2.700000047683716
     ]
   ],
   "note": "Actual imported GLB rest-pose renders and sampled skeletal poses; visual quality and continuous motion still require review.",
+  "detail_views": [
+    "detail_face_front.png",
+    "detail_face_profile.png",
+    "detail_chest.png",
+    "detail_back_detail.png",
+    "detail_belt_gear.png",
+    "detail_glove_left.png",
+    "detail_axe_right.png",
+    "detail_boots.png",
+    "detail_sole_detail.png"
+  ],
   "animation_review": {
     "Idle": {
       "action": "Idle",
@@ -256,7 +267,7 @@
           "frame": 41.0
         }
       ],
-      "max_matrix_change": 2.144762442053846,
+      "max_matrix_change": 2.144762203395672,
       "status": "SAMPLED"
     }
   }
