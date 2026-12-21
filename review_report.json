@@ -1,7 +1,7 @@
 {
   "status": "RENDERED",
   "source": "Human_Peasant.glb",
-  "source_sha256": "a03d3be8e8d9cdda7592e519e8cc45df97280b4a0a5a0351b2ce21d67568e632",
+  "source_sha256": "41975c56f8b328ddbd4bf2877bd063c62c9e15700a2d5d7227c94c81a54b5d79",
   "blender_version": "5.3.1",
   "engine": "Cycles CPU",
   "pose": "rest pose",
@@ -17,15 +17,247 @@
   ],
   "bounds": [
     [
-      -1.5785505771636963,
+      -1.5785497426986694,
       -0.9999999403953552,
       -1.0
     ],
     [
-      1.0302753448486328,
+      1.0312623977661133,
       0.9999999403953552,
       2.700000047683716
     ]
   ],
-  "note": "Rendered actual source geometry; no artistic acceptance claimed."
+  "note": "Actual imported GLB rest-pose renders and sampled skeletal poses; visual quality and continuous motion still require review.",
+  "animation_review": {
+    "Idle": {
+      "action": "Idle",
+      "samples": [
+        {
+          "file": "anim_Idle_1.png",
+          "frame": 1.0
+        },
+        {
+          "file": "anim_Idle_2.png",
+          "frame": 10.0
+        },
+        {
+          "file": "anim_Idle_3.png",
+          "frame": 19.0
+        },
+        {
+          "file": "anim_Idle_4.png",
+          "frame": 28.0
+        }
+      ],
+      "max_matrix_change": 0.08640439063310623,
+      "status": "SAMPLED"
+    },
+    "Walk": {
+      "action": "Walk",
+      "samples": [
+        {
+          "file": "anim_Walk_1.png",
+          "frame": 1.0
+        },
+        {
+          "file": "anim_Walk_2.png",
+          "frame": 7.0
+        },
+        {
+          "file": "anim_Walk_3.png",
+          "frame": 13.0
+        },
+        {
+          "file": "anim_Walk_4.png",
+          "frame": 19.0
+        }
+      ],
+      "max_matrix_change": 1.0328185856342316,
+      "status": "SAMPLED"
+    },
+    "Run": {
+      "action": "Run",
+      "samples": [
+        {
+          "file": "anim_Run_1.png",
+          "frame": 1.0
+        },
+        {
+          "file": "anim_Run_2.png",
+          "frame": 5.0
+        },
+        {
+          "file": "anim_Run_3.png",
+          "frame": 9.0
+        },
+        {
+          "file": "anim_Run_4.png",
+          "frame": 13.0
+        }
+      ],
+      "max_matrix_change": 1.4608962535858154,
+      "status": "SAMPLED"
+    },
+    "Attack": {
+      "action": "Attack",
+      "samples": [
+        {
+          "file": "anim_Attack_1.png",
+          "frame": 1.0
+        },
+        {
+          "file": "anim_Attack_2.png",
+          "frame": 6.5
+        },
+        {
+          "file": "anim_Attack_3.png",
+          "frame": 12.0
+        },
+        {
+          "file": "anim_Attack_4.png",
+          "frame": 17.5
+        }
+      ],
+      "max_matrix_change": 1.1521548330783844,
+      "status": "SAMPLED"
+    },
+    "Chop": {
+      "action": "Chop",
+      "samples": [
+        {
+          "file": "anim_Chop_1.png",
+          "frame": 1.0
+        },
+        {
+          "file": "anim_Chop_2.png",
+          "frame": 8.0
+        },
+        {
+          "file": "anim_Chop_3.png",
+          "frame": 15.0
+        },
+        {
+          "file": "anim_Chop_4.png",
+          "frame": 22.0
+        }
+      ],
+      "max_matrix_change": 1.6915688514709473,
+      "status": "SAMPLED"
+    },
+    "Mine": {
+      "action": "Mine",
+      "samples": [
+        {
+          "file": "anim_Mine_1.png",
+          "frame": 1.0
+        },
+        {
+          "file": "anim_Mine_2.png",
+          "frame": 9.0
+        },
+        {
+          "file": "anim_Mine_3.png",
+          "frame": 17.0
+        },
+        {
+          "file": "anim_Mine_4.png",
+          "frame": 25.0
+        }
+      ],
+      "max_matrix_change": 1.761277973651886,
+      "status": "SAMPLED"
+    },
+    "Build": {
+      "action": "Build",
+      "samples": [
+        {
+          "file": "anim_Build_1.png",
+          "frame": 1.0
+        },
+        {
+          "file": "anim_Build_2.png",
+          "frame": 7.0
+        },
+        {
+          "file": "anim_Build_3.png",
+          "frame": 13.0
+        },
+        {
+          "file": "anim_Build_4.png",
+          "frame": 19.0
+        }
+      ],
+      "max_matrix_change": 0.41477295756340027,
+      "status": "SAMPLED"
+    },
+    "Repair": {
+      "action": "Repair",
+      "samples": [
+        {
+          "file": "anim_Repair_1.png",
+          "frame": 1.0
+        },
+        {
+          "file": "anim_Repair_2.png",
+          "frame": 7.0
+        },
+        {
+          "file": "anim_Repair_3.png",
+          "frame": 13.0
+        },
+        {
+          "file": "anim_Repair_4.png",
+          "frame": 19.0
+        }
+      ],
+      "max_matrix_change": 0.4309353232383728,
+      "status": "SAMPLED"
+    },
+    "Carry": {
+      "action": "Carry",
+      "samples": [
+        {
+          "file": "anim_Carry_1.png",
+          "frame": 1.0
+        },
+        {
+          "file": "anim_Carry_2.png",
+          "frame": 8.0
+        },
+        {
+          "file": "anim_Carry_3.png",
+          "frame": 15.0
+        },
+        {
+          "file": "anim_Carry_4.png",
+          "frame": 22.0
+        }
+      ],
+      "max_matrix_change": 0.7711754441261292,
+      "status": "SAMPLED"
+    },
+    "Death": {
+      "action": "Death",
+      "samples": [
+        {
+          "file": "anim_Death_1.png",
+          "frame": 1.0
+        },
+        {
+          "file": "anim_Death_2.png",
+          "frame": 14.200000000000001
+        },
+        {
+          "file": "anim_Death_3.png",
+          "frame": 27.400000000000002
+        },
+        {
+          "file": "anim_Death_4.png",
+          "frame": 41.0
+        }
+      ],
+      "max_matrix_change": 2.1447624424303626,
+      "status": "SAMPLED"
+    }
+  }
 }
