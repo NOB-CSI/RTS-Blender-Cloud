@@ -471,6 +471,7 @@ def build_character():
         for p in me.polygons:p.use_smooth=True
         groups={}
         for i,w in enumerate(weights):
+            if isinstance(w,str): w={w:1.0}
             for bone,value in w.items():
                 if value<=1e-8:continue
                 if bone not in groups:groups[bone]=ob.vertex_groups.new(name=bone)
@@ -1093,6 +1094,58 @@ def validate_glb(path, blended_vertices, ground_report=None, sculpt_report=None)
         raise RuntimeError('GLB structural validation failed; see validation_report.json')
 
 
+def render_authoring_stages(mesh_obj):
+    # Actual Blender renders of the stored source cage and garment layers.
+    # The anatomy is a neutral, featureless modeling base under the costume.
+    sc=bpy.context.scene
+    archive=bpy.data.collections.get('AUTHORING - anatomy and fitted layers')
+    if not archive: raise RuntimeError('Missing editable authoring layers')
+    out=os.path.join(OUTPUT_DIR,'Human_Peasant_review');os.makedirs(out,exist_ok=True)
+    original_world=sc.world
+    world=bpy.data.worlds.new('Authoring stage light');world.use_nodes=True
+    world.node_tree.nodes.get('Background').inputs['Color'].default_value=(.23,.23,.23,1)
+    world.node_tree.nodes.get('Background').inputs['Strength'].default_value=.8
+    sc.world=world;sc.render.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=16
+    sc.cycles.use_denoising=True;sc.render.resolution_x=768;sc.render.resolution_y=768
+    sc.render.resolution_percentage=100;sc.render.image_settings.file_format='PNG'
+    camera_data=bpy.data.cameras.new('Authoring stage camera');cam=bpy.data.objects.new(camera_data.name,camera_data)
+    sc.collection.objects.link(cam);sc.camera=cam
+    camera_data.type='ORTHO';camera_data.ortho_scale=3.12
+    center=Vector((0,0,1.36))
+    cam.location=center+Vector((2,-7,1.15));cam.rotation_euler=(center-cam.location).to_track_quat('-Z','Y').to_euler()
+    lights=[]
+    for name,loc,power in [('Key',(3,-4,5),850),('Fill',(-4,-3,2.5),500),('Rim',(1,4,4),650)]:
+        ld=bpy.data.lights.new('Authoring '+name,'AREA');ld.energy=power;ld.shape='DISK';ld.size=3
+        lamp=bpy.data.objects.new(ld.name,ld);sc.collection.objects.link(lamp);lights.append(lamp)
+        lamp.location=loc;lamp.rotation_euler=(center-lamp.location).to_track_quat('-Z','Y').to_euler()
+    mesh_obj.hide_render=True
+    base=archive.objects.get('01_BODY - connected anatomical cage')
+    # Neutral clay color and smooth subdivision of the actual stored cage.
+    clay=make_material('Authoring clay',(.40,.39,.37),.95)
+    base.data.materials.clear();base.data.materials.append(clay)
+    mod=base.modifiers.new('Preview of anatomical cage','SUBSURF');mod.levels=2;mod.render_levels=2
+    stage_paths=[]
+    try:
+        for label,show in [('stage_01_connected_body',lambda o:o==base),
+            ('stage_02_body_and_linen',lambda o:o==base or o.name.startswith('SOURCE - 02 Linen')),
+            ('stage_03_body_and_clothing',lambda o:o==base or o.name.startswith(('SOURCE - 02 Linen','SOURCE - 03 Blue','SOURCE - 04 Trousers','SOURCE - 05 Leather','SOURCE - 06 Boots')))]:
+            for o in archive.objects:
+                on=show(o);o.hide_render=not on;o.hide_set(not on)
+            bpy.context.view_layer.update()
+            filename=os.path.join(out,label+'.png');sc.render.filepath=filename
+            bpy.ops.render.render(write_still=True)
+            if not os.path.isfile(filename):raise RuntimeError('Missing stage render')
+            stage_paths.append(os.path.basename(filename))
+    finally:
+        mesh_obj.hide_render=False
+        for o in archive.objects:o.hide_render=True;o.hide_set(True)
+        base.modifiers.remove(mod)
+        base.data.materials.clear();base.data.materials.append(MAT['skin'])
+        sc.camera=None;sc.world=original_world
+        for o in lights+[cam]:bpy.data.objects.remove(o,do_unlink=True)
+        bpy.context.view_layer.update()
+    return stage_paths
+
 def main():
     log("Starting procedural human peasant build with Blender " + bpy.app.version_string)
     for name in ("validation_report.json", "Human_Peasant.glb"):
@@ -1140,6 +1193,9 @@ def main():
                     space.region_3d.view_location=(0,0,1.35)
                     space.region_3d.view_distance=5.0
                     space.region_3d.view_rotation=Vector((0.9,-3.0,1.2)).to_track_quat('Z','Y')
+    # Render actual isolated source layers, then save the dressed, editable project.
+    sculpt_report['authoring_stage_renders']=render_authoring_stages(mesh_obj)
+    activate(mesh_obj)
     # Save editable Blender project first.
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
     log("Saved Blender project: " + BLEND_PATH)
