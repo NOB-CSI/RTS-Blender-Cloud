@@ -1,12 +1,12 @@
 {
   "status": "PASS",
   "blender_version": "5.3.1",
-  "asset_version": "0.7.0",
+  "asset_version": "0.7.2",
   "polyhaven_cc0_source_count": 4,
   "polyhaven_attribution": "3D assets and source textures from Poly Haven (https://polyhaven.com), CC0",
-  "blended_vertices_in_blender": 43644,
-  "glb_bytes": 62223720,
-  "triangles": 284322,
+  "blended_vertices_in_blender": 43684,
+  "glb_bytes": 61807532,
+  "triangles": 277646,
   "image_count": 59,
   "normal_map_materials": 19,
   "metalrough_map_materials": 19,
@@ -69,8 +69,8 @@
       },
       "Death": {
         "frames": 41,
-        "max_root_correction": 0.31095500564575196,
-        "max_ground_height_error": 9.308010339749428e-08,
+        "max_root_correction": 0.29386522150039673,
+        "max_ground_height_error": 1.0156631469714072e-07,
         "scope": "full mesh"
       }
     }
@@ -201,10 +201,10 @@
       "stage_03_body_and_clothing.png"
     ]
   },
-  "exported_vertices": 201937,
+  "exported_vertices": 197847,
   "all_primitives_have_skin_attributes": true,
   "mesh_count": 1,
-  "material_count": 22,
+  "material_count": 23,
   "skin_count": 1,
   "joint_count": 18,
   "has_skinned_mesh": true,

@@ -4,17 +4,17 @@
   "reference_source": "\u5947\u5e7b\u5de5\u5320\u516d\u89c6\u56fe\u6a21\u578b\u8f6c\u9762\u56fe.png",
   "views": {
     "front": {
-      "iou": 0.6807663597909928,
-      "precision": 0.8713375796178344,
-      "recall": 0.7568464730290456,
+      "iou": 0.6946742502585316,
+      "precision": 0.9139455782312925,
+      "recall": 0.7432918395573997,
       "reference_pixels": 3615,
-      "model_pixels": 3140,
-      "intersection_pixels": 2736,
+      "model_pixels": 2940,
+      "intersection_pixels": 2687,
       "render": "01_front.png",
       "raw_model_bbox": [
-        41,
-        15,
-        471,
+        55,
+        12,
+        457,
         500
       ],
       "reference_bbox": [
@@ -23,23 +23,23 @@
         447,
         499
       ],
-      "raw_width_ratio": 1.0858585858585859,
-      "raw_height_ratio": 0.9979423868312757,
-      "height_alignment_scale": 1.002061855670103,
+      "raw_width_ratio": 1.0151515151515151,
+      "raw_height_ratio": 1.0041152263374487,
+      "height_alignment_scale": 0.9959016393442623,
       "status": "MAJOR_MISMATCH"
     },
     "back": {
-      "iou": 0.6697084917617236,
-      "precision": 0.8440894568690096,
-      "recall": 0.7642464564651432,
+      "iou": 0.6757536041939711,
+      "precision": 0.8780653950953679,
+      "recall": 0.7457332947642464,
       "reference_pixels": 3457,
-      "model_pixels": 3130,
-      "intersection_pixels": 2642,
+      "model_pixels": 2936,
+      "intersection_pixels": 2578,
       "render": "02_back.png",
       "raw_model_bbox": [
-        41,
-        16,
-        471,
+        55,
+        12,
+        457,
         500
       ],
       "reference_bbox": [
@@ -48,23 +48,23 @@
         479,
         499
       ],
-      "raw_width_ratio": 1.0886075949367089,
-      "raw_height_ratio": 0.9958847736625515,
-      "height_alignment_scale": 1.0041322314049588,
+      "raw_width_ratio": 1.0177215189873419,
+      "raw_height_ratio": 1.0041152263374487,
+      "height_alignment_scale": 0.9959016393442623,
       "status": "MAJOR_MISMATCH"
     },
     "left": {
-      "iou": 0.5440414507772021,
-      "precision": 0.741042345276873,
-      "recall": 0.671751968503937,
+      "iou": 0.6087928464977646,
+      "precision": 0.7147856517935258,
+      "recall": 0.8041338582677166,
       "reference_pixels": 2032,
-      "model_pixels": 1842,
-      "intersection_pixels": 1365,
+      "model_pixels": 2286,
+      "intersection_pixels": 1634,
       "render": "03_left.png",
       "raw_model_bbox": [
-        171,
-        16,
-        341,
+        155,
+        12,
+        357,
         500
       ],
       "reference_bbox": [
@@ -73,23 +73,23 @@
         397,
         500
       ],
-      "raw_width_ratio": 0.8056872037914692,
-      "raw_height_ratio": 0.9938398357289527,
-      "height_alignment_scale": 1.006198347107438,
+      "raw_width_ratio": 0.957345971563981,
+      "raw_height_ratio": 1.002053388090349,
+      "height_alignment_scale": 0.9979508196721312,
       "status": "MAJOR_MISMATCH"
     },
     "right": {
-      "iou": 0.5492788461538461,
-      "precision": 0.7327632282202031,
-      "recall": 0.68687374749499,
+      "iou": 0.6182019977802442,
+      "precision": 0.7026913372582002,
+      "recall": 0.8371743486973948,
       "reference_pixels": 1996,
-      "model_pixels": 1871,
-      "intersection_pixels": 1371,
+      "model_pixels": 2378,
+      "intersection_pixels": 1671,
       "render": "04_right.png",
       "raw_model_bbox": [
-        171,
-        14,
-        341,
+        155,
+        12,
+        357,
         500
       ],
       "reference_bbox": [
@@ -98,12 +98,12 @@
         335,
         501
       ],
-      "raw_width_ratio": 0.8292682926829268,
-      "raw_height_ratio": 0.9918367346938776,
-      "height_alignment_scale": 1.008230452674897,
+      "raw_width_ratio": 0.9853658536585366,
+      "raw_height_ratio": 0.9959183673469387,
+      "height_alignment_scale": 1.0040983606557377,
       "status": "MAJOR_MISMATCH"
     }
   },
-  "mean_iou": 0.6109487871209411,
+  "mean_iou": 0.6493556746826279,
   "note": "IoU is computed after height/bottom alignment; raw ratios expose camera scale and width mismatch."
 }

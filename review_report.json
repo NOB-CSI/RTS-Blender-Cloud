@@ -1,7 +1,7 @@
 {
   "status": "RENDERED",
   "source": "Human_Peasant.glb",
-  "source_sha256": "ebb14eba3eb10beb8a4daaf38ea38a954b5b0982ae102fdbb102ef0f046a776c",
+  "source_sha256": "bd6a3f3e8a98c546b469824611d10bfdd8dd3ea629f51097c6ad4bcf8976d0ce",
   "blender_version": "5.3.1",
   "engine": "Cycles CPU",
   "pose": "rest pose",
@@ -17,13 +17,13 @@
   ],
   "bounds": [
     [
-      -1.368999719619751,
-      -0.49900001287460327,
-      -0.006500450428575277
+      -1.2937499284744263,
+      -0.6087801456451416,
+      -0.00650025624781847
     ],
     [
-      0.9935977458953857,
-      0.43400001525878906,
+      0.9164136052131653,
+      0.5014200210571289,
       2.6712722778320312
     ]
   ],
@@ -65,7 +65,7 @@
           "frame": 28.0
         }
       ],
-      "max_matrix_change": 0.08224771916866302,
+      "max_matrix_change": 0.08224768564105034,
       "status": "SAMPLED"
     },
     "Walk": {
@@ -88,7 +88,7 @@
           "frame": 19.0
         }
       ],
-      "max_matrix_change": 1.1357611417770386,
+      "max_matrix_change": 1.1357609331607819,
       "status": "SAMPLED"
     },
     "Run": {
@@ -111,7 +111,7 @@
           "frame": 13.0
         }
       ],
-      "max_matrix_change": 1.5869783163070679,
+      "max_matrix_change": 1.5869781374931335,
       "status": "SAMPLED"
     },
     "Attack": {
@@ -134,7 +134,7 @@
           "frame": 17.5
         }
       ],
-      "max_matrix_change": 1.1273651719093323,
+      "max_matrix_change": 1.1273649483919144,
       "status": "SAMPLED"
     },
     "Chop": {
@@ -157,7 +157,7 @@
           "frame": 22.0
         }
       ],
-      "max_matrix_change": 1.8536809086799622,
+      "max_matrix_change": 1.853680431842804,
       "status": "SAMPLED"
     },
     "Mine": {
@@ -180,7 +180,7 @@
           "frame": 25.0
         }
       ],
-      "max_matrix_change": 1.7559729218482971,
+      "max_matrix_change": 1.7559722661972046,
       "status": "SAMPLED"
     },
     "Build": {
@@ -203,7 +203,7 @@
           "frame": 19.0
         }
       ],
-      "max_matrix_change": 0.41267168521881104,
+      "max_matrix_change": 0.4126715660095215,
       "status": "SAMPLED"
     },
     "Repair": {
@@ -226,7 +226,7 @@
           "frame": 19.0
         }
       ],
-      "max_matrix_change": 0.42135903239250183,
+      "max_matrix_change": 0.4213588833808899,
       "status": "SAMPLED"
     },
     "Carry": {
@@ -249,7 +249,7 @@
           "frame": 22.0
         }
       ],
-      "max_matrix_change": 0.8574300110340118,
+      "max_matrix_change": 0.8574297726154327,
       "status": "SAMPLED"
     },
     "Death": {
@@ -272,7 +272,7 @@
           "frame": 41.0
         }
       ],
-      "max_matrix_change": 2.14476220358393,
+      "max_matrix_change": 2.144761965165358,
       "status": "SAMPLED"
     }
   }
