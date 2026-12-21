@@ -1708,6 +1708,47 @@ def main():
     armature = create_armature()
     sculpt_report=build_character()
     mesh_obj = join_and_skin(armature)
+    # Blender may suffix duplicate vertex-group names when many separately
+    # authored detail splines are joined. Merge bone.001 back into its actual
+    # deform bone before validating; never export a zero-weight detail vertex.
+    bone_names={b.name for b in armature.data.bones}
+    duplicate_groups=[]
+    for vg in list(mesh_obj.vertex_groups):
+        base=next((bn for bn in sorted(bone_names,key=len,reverse=True)
+                   if vg.name.startswith(bn+'.') and vg.name[len(bn)+1:].isdigit()),None)
+        if not base:continue
+        target=mesh_obj.vertex_groups.get(base)
+        if target is None:
+            vg.name=base
+        else:
+            old_index=vg.index
+            for vert in mesh_obj.data.vertices:
+                for assignment in vert.groups:
+                    if assignment.group==old_index and assignment.weight>1e-8:
+                        target.add([vert.index],assignment.weight,'ADD')
+            duplicate_groups.append(vg)
+    for vg in duplicate_groups:mesh_obj.vertex_groups.remove(vg)
+    # Normalize each vertex after group merging. If a decorative micro-detail
+    # has no matching deform group, bind it to the nearest rest-pose bone and
+    # record the count for QA instead of silently shipping an unweighted vertex.
+    fallback_weight_vertices=0
+    bone_segments=[(b.name,Vector(b.head_local),Vector(b.tail_local)) for b in armature.data.bones]
+    for vert in mesh_obj.data.vertices:
+        valid=[(mesh_obj.vertex_groups[g.group],g.weight) for g in vert.groups
+               if mesh_obj.vertex_groups[g.group].name in bone_names and g.weight>1e-8]
+        total=sum(w for _,w in valid)
+        if total<=1e-8:
+            co=vert.co;best=None
+            for name,a,b in bone_segments:
+                ab=b-a;den=max(1e-9,ab.length_squared);t=max(0.,min(1.,(co-a).dot(ab)/den))
+                dist=(co-(a+ab*t)).length_squared
+                if best is None or dist<best[0]:best=(dist,name)
+            mesh_obj.vertex_groups[best[1]].add([vert.index],1.0,'REPLACE')
+            fallback_weight_vertices+=1
+        elif abs(total-1.0)>1e-5:
+            for group,weight in valid:group.add([vert.index],weight/total,'REPLACE')
+    mesh_obj['fallback_weight_vertices']=fallback_weight_vertices
+    log('Vertex-group normalization: '+str(len(duplicate_groups))+' suffixed groups merged; '+str(fallback_weight_vertices)+' nearest-bone fallback vertices')
     add_surface_textures(mesh_obj)
     sculpt_report['regional_paint']=add_region_paint(mesh_obj)
     names={b.name for b in armature.data.bones}
