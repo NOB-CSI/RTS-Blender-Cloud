@@ -1,0 +1,144 @@
+name: Blender Cloud Build and Review
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'create_human_peasant.py'
+      - 'render_review.py'
+      - 'make_contact_sheet.py'
+      - '.github/workflows/blender-cloud.yml'
+
+concurrency:
+  group: blender-cloud-${{ github.repository }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      BLENDER_VERSION: '5.3.1'
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Install Linux runtime libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libgl1 libx11-6 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libice6 libfontconfig1
+
+      - name: Download Blender from official server
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="blender-${BLENDER_VERSION}-linux-x64.tar.xz"
+          base="https://download.blender.org/release/Blender5.3"
+          mkdir -p "$RUNNER_TEMP/blender-dist"
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/$archive" "$base/$archive"
+          tar -xJf "$RUNNER_TEMP/$archive" --strip-components=1 -C "$RUNNER_TEMP/blender-dist"
+          rm "$RUNNER_TEMP/$archive"
+          echo "$RUNNER_TEMP/blender-dist" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/blender-dist/blender" --version
+
+      - name: Build model, skeleton and animations
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          blender --background --factory-startup --python-exit-code 1 --python create_human_peasant.py 2>&1 | tee output/build_log.txt
+          test -s output/Human_Peasant.blend
+          test -s output/Human_Peasant.glb
+          python3 -c 'import json; assert json.load(open("output/validation_report.json"))["status"] == "PASS"'
+
+      - name: Render exported GLB from eight directions
+        shell: bash
+        run: |
+          set -euo pipefail
+          blender --background --factory-startup --python-exit-code 1 --python render_review.py -- --input output/Human_Peasant.glb --size 512 --samples 16 2>&1 | tee output/render_log.txt
+
+      - name: Compose preview contact sheet
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/preview-venv"
+          "$RUNNER_TEMP/preview-venv/bin/pip" install 'Pillow>=11,<14'
+          "$RUNNER_TEMP/preview-venv/bin/python" make_contact_sheet.py
+          printf 'source_commit=%s\nrun_id=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > output/source.txt
+          test -s output/preview_8_views.jpg
+
+      - name: Upload full Blender results and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-results-${{ github.run_number }}
+          path: |
+            output/Human_Peasant.blend
+            output/Human_Peasant.glb
+            output/validation_report.json
+            output/build_log.txt
+            output/render_log.txt
+            output/Human_Peasant_review/
+            output/preview_8_views.jpg
+            output/source.txt
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Upload small preview for publishing
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-${{ github.run_number }}
+          path: |
+            output/preview_8_views.jpg
+            output/validation_report.json
+            output/Human_Peasant_review/review_report.json
+            output/source.txt
+          retention-days: 3
+          if-no-files-found: error
+
+  publish-preview:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Download compact preview
+        uses: actions/download-artifact@v4
+        with:
+          name: preview-${{ github.run_number }}
+          path: ${{ runner.temp }}/blender-preview
+
+      - name: Publish preview and reports on separate branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$RUNNER_TEMP/preview-branch"
+          if git ls-remote --exit-code --heads origin refs/heads/render-results; then
+            git fetch --no-tags origin refs/heads/render-results
+            git worktree add --detach "$target" FETCH_HEAD
+          else
+            git worktree add --detach "$target" HEAD
+            git -C "$target" switch --orphan "preview-output-${GITHUB_RUN_ID}"
+          fi
+          cp "$RUNNER_TEMP/blender-preview/preview_8_views.jpg" "$target/"
+          cp "$RUNNER_TEMP/blender-preview/validation_report.json" "$target/"
+          cp "$RUNNER_TEMP/blender-preview/Human_Peasant_review/review_report.json" "$target/"
+          cp "$RUNNER_TEMP/blender-preview/source.txt" "$target/"
+          git -C "$target" config user.name 'github-actions[bot]'
+          git -C "$target" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$target" add preview_8_views.jpg validation_report.json review_report.json source.txt
+          if ! git -C "$target" diff --cached --quiet; then
+            git -C "$target" commit -m "Preview for run ${GITHUB_RUN_NUMBER} (${GITHUB_SHA:0:7})"
+          fi
+          git -C "$target" push origin HEAD:refs/heads/render-results
+          echo "Preview branch: render-results" >> "$GITHUB_STEP_SUMMARY"
