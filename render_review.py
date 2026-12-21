@@ -69,8 +69,8 @@ def main():
     sc.render.film_transparent=False
     sc.view_settings.view_transform='AgX'
     sc.world=bpy.data.worlds.new('Review world');sc.world.use_nodes=True
-    bg=sc.world.node_tree.nodes.get('Background');bg.inputs['Color'].default_value=(.72,.72,.72,1);bg.inputs['Strength'].default_value=.7
-    for name,xyz,power in [('Key',(3,-4,5),4),('Fill',(-4,-2,3),2),('Rim',(1,4,4),3),('Bottom',(1,-1,-3),1)]:
+    bg=sc.world.node_tree.nodes.get('Background');bg.inputs['Color'].default_value=(.60,.60,.60,1);bg.inputs['Strength'].default_value=.42
+    for name,xyz,power in [('Key',(3,-4,5),4.5),('Fill',(-4,-2,3),.9),('Rim',(1,4,4),3.4),('Bottom',(1,-1,-3),.35)]:
         ld=bpy.data.lights.new('Review '+name,'AREA');ld.energy=power*span*span*45;ld.shape='DISK';ld.size=span*1.5
         lamp=bpy.data.objects.new(ld.name,ld);sc.collection.objects.link(lamp)
         lamp.location=center+Vector(xyz)*span;lamp.rotation_euler=(center-lamp.location).to_track_quat('-Z','Y').to_euler()

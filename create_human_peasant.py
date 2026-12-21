@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 RTS Human Peasant - Blender procedural starter
-Target: Blender 5.3.1 (v0.7.0 reference-driven component layers, sculpted construction and CC0 PBR)
+Target: Blender 5.3.1 (v0.7.2 reference-fit proportions, sculpted brows, facial micro-details and refined gear)
 Creates:
   output/Human_Peasant.blend
   output/Human_Peasant.glb
@@ -70,15 +70,17 @@ def create_materials():
     return {
     "skin": make_material("Skin - warm", (0.58, 0.32, 0.19)),
     "shirt": make_material("Shirt - cream", (0.82, 0.75, 0.58)),
-    "blue": make_material("Tabard - peasant blue", (0.045, 0.13, 0.42)),
-    "blue_light": make_material("Tabard edge blue", (0.10, 0.25, 0.58)),
-    "gold": make_material("Gold trim", (0.78, 0.48, 0.10), metallic=0.25),
+    "blue": make_material("Tabard - peasant blue", (0.028, 0.082, 0.29)),
+    "blue_light": make_material("Tabard edge blue", (0.065, 0.17, 0.39)),
+    "gold": make_material("Gold trim", (0.66, 0.40, 0.095), metallic=0.16),
+    "embroidery_gold": make_material("Muted gold embroidery thread", (0.62, 0.39, 0.12), roughness=0.78, metallic=0.08),
+    "face_crease": make_material("Facial crease and nostril shadow", (0.39, 0.19, 0.12), roughness=0.92),
     "leather": make_material("Leather - brown", (0.20, 0.095, 0.045)),
     "glove_leather": make_material("Glove leather - dark worn brown", (0.105, 0.047, 0.022), .88),
     "thread": make_material("Waxed linen stitching", (0.48, 0.30, 0.13), .92),
     "leather_light": make_material("Leather highlights", (0.34, 0.18, 0.075)),
-    "pants": make_material("Trousers - dark brown", (0.105, 0.085, 0.068)),
-    "boots": make_material("Boots", (0.095, 0.055, 0.035)),
+    "pants": make_material("Trousers - dark brown", (0.075, 0.045, 0.030), roughness=0.92),
+    "boots": make_material("Boots", (0.12, 0.060, 0.032), roughness=0.88),
     "hair": make_material("Hair and beard", (.075, 0.038, 0.021)),
     "cap": make_material("Work cap", (0.48, 0.40, 0.29)),
     "metal": make_material("Axe steel", (0.23, 0.25, 0.28), roughness=0.49, metallic=0.68),
@@ -672,12 +674,12 @@ def build_character():
             a=2*math.pi*j/32
             pts.append((cx+w*.5*math.copysign(abs(math.cos(a))**.42,math.cos(a)),cy,
                 cz+h*.5*math.copysign(abs(math.sin(a))**.42,math.sin(a))))
-        path_tube(name,pts,.023,'metal',bone)
-        path_tube(name+' pin',[(cx-w*.32,cy-.018,cz),(cx+w*.37,cy-.018,cz)],.012,'metal',bone)
-    buckle('Open steel belt buckle',0,-.361,1.425,.215,.163,'pelvis')
+        path_tube(name,pts,.016,'metal',bone)
+        path_tube(name+' pin',[(cx-w*.32,cy-.014,cz),(cx+w*.37,cy-.014,cz)],.008,'metal',bone)
+    buckle('Open steel belt buckle',0,-.361,1.425,.16,.12,'pelvis')
     for sign,side in [(1,'L'),(-1,'R')]:
         x=sign*.331;sh='shin.'+side;ft='foot.'+side
-        rings_z('Flared turned-down boot cuff',x,0,[(.39,.208,.215,0,sh),(.42,.222,.228,0,sh),(.53,.198,.205,0,sh),(.57,.185,.193,0,sh)],'leather_light',32)
+        rings_z('Flared turned-down boot cuff',x,0,[(.39,.198,.208,0,sh),(.42,.205,.216,0,sh),(.54,.187,.195,0,sh),(.59,.174,.184,0,sh)],'boots',40)
         # Leather outsole follows an organic footprint, distinct from the boot upper.
         rings_z('Rounded outsole',x,-.113,[(.004,.194,.259,0,ft),(.022,.211,.278,0,ft),(.067,.214,.279,0,ft),(.080,.205,.269,0,ft)],'sole',40)
         for k in range(6):
@@ -687,30 +689,30 @@ def build_character():
         buckle('Boot instep clasp',x,-.285,.20,.105,.070,ft)
         fore='forearm.'+side
         loft('Wide rolled glove gauntlet',(sign*.755,-.024,1.49),(sign*.83,-.024,1.34),
-             [(0,.172,.173,(0,0,0),fore),(.12,.181,.180,(0,0,0),fore),
-              (.63,.139,.145,(0,0,0),mix(fore,'hand.'+side,.20)),(1,.119,.122,(0,0,0),mix(fore,'hand.'+side,.40))],'leather_light',28)
+             [(0,.145,.150,(0,0,0),fore),(.12,.151,.155,(0,0,0),fore),
+              (.63,.122,.128,(0,0,0),mix(fore,'hand.'+side,.20)),(1,.105,.110,(0,0,0),mix(fore,'hand.'+side,.40))],'glove_leather',32)
         up='upper_arm.'+side;lo='forearm.'+side
         loft('Rolled linen sleeve cuff',(sign*.557,-.003,1.79),(sign*.65,-.009,1.65),
-             [(0,.196,.196,(0,0,0),up),(.18,.210,.211,(0,0,0),up),
-              (.67,.183,.185,(0,0,0),mix(up,lo,.25)),(.95,.181,.182,(0,0,0),mix(up,lo,.43)),(1,.164,.167,(0,0,0),mix(up,lo,.45))],'shirt_shadow',32)
-    # Pouches are tailored, rounded leather surfaces with a separate closing flap.
-    for x,y in [( .39,-.256),(-.34,.26)]:
-        rings_z('Soft leather satchel',x,y,[(1.02,.128,.078,0,'pelvis'),(1.05,.162,.100,0,'pelvis'),
-             (1.27,.167,.108,0,'pelvis'),(1.40,.147,.09,0,'pelvis')],'leather',28)
+             [(0,.174,.176,(0,0,0),up),(.18,.185,.188,(0,0,0),up),
+              (.67,.164,.167,(0,0,0),mix(up,lo,.25)),(.95,.161,.163,(0,0,0),mix(up,lo,.43)),(1,.149,.151,(0,0,0),mix(up,lo,.45))],'shirt_shadow',36)
+    # Slightly smaller rounded work pouches, with layered flap and compact clasp.
+    for x,y in [(.37,-.256),(-.33,.26)]:
+        rings_z('Soft leather satchel',x,y,[(1.055,.112,.070,0,'pelvis'),(1.075,.139,.087,0,'pelvis'),
+             (1.245,.143,.091,0,'pelvis'),(1.355,.126,.078,0,'pelvis')],'leather',32)
         flip=-1 if y<0 else 1
-        plate('Leather satchel flap',[(x-.155,y+flip*.105,1.38),(x+.155,y+flip*.105,1.38),
-             (x+.143,y+flip*.125,1.23),(x+.065,y+flip*.135,1.19),(x-.132,y+flip*.125,1.24)],.024,'leather_light','pelvis')
-        buckle('Satchel clasp',x+.052,y+flip*.151,1.22,.060,.104,'pelvis')
+        plate('Leather satchel flap',[(x-.128,y+flip*.090,1.345),(x+.128,y+flip*.090,1.345),
+             (x+.118,y+flip*.110,1.225),(x+.052,y+flip*.118,1.195),(x-.110,y+flip*.110,1.235)],.018,'leather_light','pelvis')
+        buckle('Satchel clasp',x+.043,y+flip*.135,1.225,.045,.074,'pelvis')
     # Rope is modeled as three helical strands along an oval coil.
     for k in range(3):
         for strand in range(3):
             pts=[]
             for j in range(193):
                 t=2*math.pi*j/192;h=18*t+2*math.pi*strand/3
-                rx=.105+.023*k;rz=.182+.015*k
+                rx=.075+.016*k;rz=.120+.012*k
                 pts.append((-.375+(rx+.012*math.cos(h))*math.cos(t),
                     -.347-.013*k+.014*math.sin(h),1.205+(rz+.012*math.cos(h))*math.sin(t)))
-            path_tube('Braided hemp rope',pts,.012,'rope','pelvis')
+            path_tube('Braided hemp rope',pts,.009,'rope','pelvis')
     # Raised hammer/anvil insignia with individually modeled laurel leaves.
     def emblem_poly(name,xz,flip=-1):
         pts=[tuple(fit((x,flip*.55,z),.014)) for x,z in xz]
@@ -737,13 +739,14 @@ def build_character():
     anatomical=json.load(open(os.path.join(SCRIPT_DIR,'assets','mh_anatomy.json'),encoding='utf-8'))
     def head_map(p):
         x,y,z=p;ec=anatomical['eye_center']
-        zz=2.475+(y-ec[1])*.171
-        xx=x*(.0985/ec[0])
+        zz=2.475+(y-ec[1])*.176
+        xx=x*(.108/ec[0])
         xx=math.copysign(min(abs(xx),.175)+max(0,abs(xx)-.175)*.63,xx)
-        yy=-.174-(z-ec[2])*.285
+        yy=-.174-(z-ec[2])*.295
         if z>.8:
-            yy-=.019*math.exp(-((abs(xx)-.11)/.070)**2-((zz-2.515)/.028)**2)
-            yy-=.019*math.exp(-(xx/.057)**2-((zz-2.414)/.072)**2)
+            yy-=.024*math.exp(-((abs(xx)-.115)/.073)**2-((zz-2.522)/.030)**2)
+            yy-=.038*math.exp(-(xx/.061)**2-((zz-2.414)/.078)**2)
+            yy-=.018*math.exp(-(xx/.034)**2-((zz-2.382)/.025)**2)
         return Vector((xx,yy,zz))
     hv=[head_map(p) for p in anatomical['head']['v']]
     def refined(name,vertices,faces,material,bone,levels=1):
@@ -765,7 +768,7 @@ def build_character():
         ds=Vector((sign*.95,0,.35));ds=(ds-da*ds.dot(da)).normalized();dn=da.cross(ds).normalized()
         origin=Vector((sign*.825,-.020,1.365));gv=[]
         for p in anatomical['hand']['v']:
-            d=Vector(p)-sw;l=d.dot(sa)*.217;w=d.dot(ss)*.285;h=d.dot(sn)*.273
+            d=Vector(p)-sw;l=d.dot(sa)*.190;w=d.dot(ss)*.310;h=d.dot(sn)*.295
             curl=max(0.,l-.115);l-=curl*curl*(2.5 if sign<0 else 1.45);h+=curl*curl*(2.7 if sign<0 else 1.8)
             gv.append(origin+da*l+ds*w+dn*h)
         ob=refined('Tailored glove - independent finger topology '+side,gv,anatomical['hand']['f'],'glove_leather','hand.'+side)
@@ -797,9 +800,44 @@ def build_character():
         v=p+(p-center).normalized()*d;v.z=min(v.z,2.565);hverts.append(v)
     ob=refined('Connected sculpted scalp and nape',hverts,[[hm[i] for i in q] for q in hf],'hair','head')
     activate(ob);mod=ob.modifiers.new('Hair volume','SOLIDIFY');mod.thickness=.008;mod.thickness_clamp=.7;bpy.ops.object.modifier_apply(modifier=mod.name)
-    # Face-conforming beard volume with a curved cheek line and tapered chin.
+    # Build brows, eyelid folds and nostril shadows directly on the anatomical
+    # head surface using BVH projection, not stacked spheres or flat decals.
     facial_bvh=BVHTree.FromPolygons([v.co.copy() for v in headob.data.vertices],[tuple(p.vertices) for p in headob.data.polygons])
-    beard_knots=[(0,.165,.116,-.105,2.355),(.22,.211,.151,-.122,2.300),(.48,.205,.151,-.132,2.205),(.76,.126,.103,-.142,2.120),(1,.018,.024,-.145,2.065)]
+    def face_surface_point(x,z,offset=.0025):
+        hit,normal,idx,dist=facial_bvh.ray_cast(Vector((x,-1.0,z)),Vector((0,1,0)))
+        if hit is None:return Vector((x,-.24,z))
+        return hit+normal*offset
+    for sign in (-1,1):
+        brow_v=[];brow_f=[];count=15
+        for i in range(count):
+            t=i/(count-1);x=sign*(.047+.128*t);z=2.527+.014*math.sin(math.pi*t)-.008*t
+            for dz in (-.008,.008):brow_v.append(tuple(face_surface_point(x,z+dz,.003)))
+        for i in range(count-1):brow_f.append((2*i,2*i+1,2*i+3,2*i+2))
+        brow=make_mesh('Anatomical eyebrow ridge '+str(sign),brow_v,brow_f,['head']*len(brow_v),'hair')
+        activate(brow);mod=brow.modifiers.new('Brow ridge smooth','SUBSURF');mod.levels=1;bpy.ops.object.modifier_apply(modifier=mod.name)
+        for k in range(10):
+            t=(k+.5)/10;x0=sign*(.050+.119*t);z0=2.526+.014*math.sin(math.pi*t)-.008*t
+            pts=[tuple(face_surface_point(x0+sign*d,z0+dz,.004)) for d,dz in [(0,-.004),(.006,.002),(.012,.006)]]
+            tapered_path_tube('Individual eyebrow hair '+str(sign)+' '+str(k),pts,[.08,1,.04],'hair','head',.0015)
+        for upper in (True,False):
+            pts=[]
+            for j in range(17):
+                t=-1+2*j/16;arc=math.sqrt(max(0.,1-t*t))
+                x=sign*(.108+.043*t);z=2.475+(0.021 if upper else -.017)*arc+(0.008 if upper else -.002)
+                pts.append(tuple(face_surface_point(x,z,.003)))
+            tapered_path_tube(('Upper' if upper else 'Lower')+' eyelid rim '+str(sign),pts,
+                [.12]+[.75]*15+[.08],'face_crease','head',.0016)
+    for sign in (-1,1):
+        pts=[tuple(face_surface_point(sign*.032+.010*math.cos(2*math.pi*j/20),
+                    2.383+.0045*math.sin(2*math.pi*j/20),.0035)) for j in range(20)]
+        make_mesh('Nostril inset shadow '+str(sign),pts,[tuple(range(20))],['head']*20,'face_crease')
+    lip=[]
+    for j in range(17):
+        x=-.060+.120*j/16;z=2.337+.004*math.cos(x/.060*math.pi/2)
+        lip.append(tuple(face_surface_point(x,z,.003)))
+    tapered_path_tube('Upper lip vermilion crease',lip,[.08]+[.6]*15+[.08],'face_crease','head',.0015)
+    # Face-conforming beard volume with a cheek taper and pointed chin.
+    beard_knots=[(0,.145,.103,-.116,2.355),(.22,.193,.137,-.132,2.300),(.48,.180,.132,-.142,2.205),(.76,.098,.083,-.150,2.120),(1,.012,.018,-.155,2.065)]
     def beard_shape(t):
         k=min(len(beard_knots)-2,int(t*(len(beard_knots)-1)));f=t*(len(beard_knots)-1)-k
         return tuple((1-f)*a+f*b for a,b in zip(beard_knots[k][1:],beard_knots[k+1][1:]))
@@ -821,17 +859,17 @@ def build_character():
     def beard_front_y(x,z):
         t=max(0.,min(1.,(2.355-z)/.29));rx,ry,cy,z0=beard_shape(t)
         return cy-ry*math.sqrt(max(.04,1-(x/max(.02,rx))**2))-.020
-    for k in range(29):
-        x0=-.166+k*.01185;pts=[]
-        for j in range(7):
-            t=j/6;z=2.322-.245*t-.010*abs(x0)/.17;x=x0*(1+.12*t)+.003*math.sin(7*t+k*.8)
+    for k in range(17):
+        x0=-.145+k*.0181;pts=[]
+        for j in range(6):
+            t=j/5;z=2.322-.220*t-.010*abs(x0)/.15;x=x0*(1+.10*t)+.002*math.sin(7*t+k*.8)
             pts.append((x,beard_front_y(x,z),z))
-        tapered_path_tube('Individual beard lock '+str(k),pts,[.20,.65,1,.88,.62,.32,.02],'hair_light' if k%4==0 else 'hair','head',.006)
+        tapered_path_tube('Individual beard lock '+str(k),pts,[.12,.55,1,.75,.35,.02],'hair_light' if k%4==0 else 'hair','head',.0028)
     for sign in (-1,1):
         moustache=[(sign*.010,-.265,2.352),(sign*.042,-.277,2.365),(sign*.080,-.270,2.357),(sign*.116,-.247,2.337),(sign*.133,-.230,2.321)]
-        tapered_path_tube('Swept moustache '+str(sign),moustache,[.10,1,.92,.55,.02],'hair_light','head',.006)
+        tapered_path_tube('Swept moustache '+str(sign),moustache,[.10,1,.92,.55,.02],'hair_light','head',.004)
         sideburn=[(sign*.157,-.030,2.475),(sign*.175,-.050,2.438),(sign*.177,-.072,2.393),(sign*.164,-.091,2.352)]
-        tapered_path_tube('Layered sideburn '+str(sign),sideburn,[.15,1,.75,.03],'hair','head',.006)
+        tapered_path_tube('Layered sideburn '+str(sign),sideburn,[.15,1,.75,.03],'hair','head',.004)
     cap=rings_z('Tailored work cap',0,.004,[(2.515,.235,.208,0,'head'),(2.54,.257,.222,0,'head'),
         (2.579,.260,.223,0,'head'),(2.616,.246,.212,0,'head'),(2.651,.194,.168,0,'head'),(2.671,.075,.067,0,'head')],'cap',64)
     for v in cap.data.vertices:
@@ -900,10 +938,10 @@ def build_character():
             t=.08+.25*j/80;ang=2*math.pi*(15*t+strand*.5)
             pts.append(tuple(grip.lerp(socket,t)+.034*(shaft_u*math.cos(ang)+shaft_v*math.sin(ang))))
         path_tube('Axe leather grip wrap '+str(strand),pts,.0035,'leather_light','hand.R')
-    blade_outline=[(-1.045,-.438,.902),(-1.150,-.438,.958),(-1.245,-.438,.947),(-1.318,-.438,.888),(-1.365,-.438,.800),(-1.369,-.438,.704),(-1.341,-.438,.620),(-1.305,-.438,.565),(-1.270,-.438,.572),(-1.235,-.438,.635),(-1.178,-.438,.720),(-1.105,-.438,.790)]
+    blade_outline=[(-1.22+(x+1.22)*1.25,y,.76+(z-.76)*1.15) for x,y,z in [(-1.045,-.438,.902),(-1.150,-.438,.958),(-1.245,-.438,.947),(-1.318,-.438,.888),(-1.365,-.438,.800),(-1.369,-.438,.704),(-1.341,-.438,.620),(-1.305,-.438,.565),(-1.270,-.438,.572),(-1.235,-.438,.635),(-1.178,-.438,.720),(-1.105,-.438,.790)]]
     blade=plate('Forged broad axe blade',blade_outline,.078,'metal','hand.R')
     activate(blade);mod=blade.modifiers.new('Forged blade bevels','BEVEL');mod.width=.014;mod.segments=4;bpy.ops.object.modifier_apply(modifier=mod.name)
-    edge_outline=[(-1.318,-.454,.888),(-1.365,-.454,.800),(-1.369,-.454,.704),(-1.341,-.454,.620),(-1.305,-.454,.565),(-1.287,-.454,.585),(-1.322,-.454,.660),(-1.343,-.454,.746),(-1.340,-.454,.826)]
+    edge_outline=[(-1.22+(x+1.22)*1.25,y,.76+(z-.76)*1.15) for x,y,z in [(-1.318,-.454,.888),(-1.365,-.454,.800),(-1.369,-.454,.704),(-1.341,-.454,.620),(-1.305,-.454,.565),(-1.287,-.454,.585),(-1.322,-.454,.660),(-1.343,-.454,.746),(-1.340,-.454,.826)]]
     edge=plate('Sharpened steel cutting edge',edge_outline,.012,'steel_edge','hand.R')
     activate(edge);mod=edge.modifiers.new('Cutting edge micro bevel','BEVEL');mod.width=.004;mod.segments=2;bpy.ops.object.modifier_apply(modifier=mod.name)
     socket_axis=(socket-grip).normalized();rod('Axe forged socket collar',socket-socket_axis*.052,socket+socket_axis*.055,.050,'metal','hand.R',.044)
@@ -994,9 +1032,11 @@ def add_surface_textures(mesh):
     g=lambda a,b,c,d:np.exp(-((xx-a)/b)**2-((zz-c)/d)**2)
     ga=lambda a,b,c,d:np.exp(-((ax-a)/b)**2-((zz-c)/d)**2)
     rng=np.random.default_rng(1221);fine=rng.random((N,N),dtype=np.float32)-.5
-    tone=1+.19*g(0,.12,2.43,.17)+.13*ga(.15,.10,2.39,.075)-.28*ga(.10,.069,2.482,.019)-.19*ga(.22,.06,2.43,.12)
+    tone=1+.19*g(0,.12,2.43,.17)+.13*ga(.15,.10,2.39,.075)-.28*ga(.108,.069,2.482,.019)-.19*ga(.22,.06,2.43,.12)
     color=np.array([.57,.29,.14],dtype=np.float32)[None,None,:]*tone[:,:,None]
     color+=ga(.145,.08,2.37,.07)[:,:,None]*np.array([.045,-.008,-.012])
+    color+=g(0,.070,2.338,.010)[:,:,None]*np.array([.038,-.010,-.006])
+    color+=g(0,.066,2.324,.008)[:,:,None]*np.array([.048,-.014,-.008])
     # Tapered eyebrows, individually directional hair strokes painted in UV.
     bz=2.525+.015*np.sin(np.clip((ax-.040)/.15,0,1)*np.pi)-.13*np.maximum(ax-.13,0)
     mask=np.exp(-((zz-bz)/(.010+.004*np.cos(ax*17)))**4)*np.clip((ax-.031)/.022,0,1)*np.clip((.184-ax)/.026,0,1)
@@ -1029,6 +1069,8 @@ def add_surface_textures(mesh):
     eye*=1-.65*np.exp(-((er-.445)/.025)**2)[:,:,None]
     eye=eye*(1-pupil[:,:,None])+np.array([.008,.005,.003])*pupil[:,:,None]
     mat=MAT['eye_painted'];bsdf=mat.node_tree.nodes.get('Principled BSDF')
+    if 'Coat Weight' in bsdf.inputs:bsdf.inputs['Coat Weight'].default_value=.28
+    if 'Coat Roughness' in bsdf.inputs:bsdf.inputs['Coat Roughness'].default_value=.055
     node=image_node(mat,'eye_painted','radial_iris',srgb(eye),'sRGB')
     mat.node_tree.links.new(node.outputs['Color'],bsdf.inputs['Base Color'])
     # Correct UVs only for the new anatomy materials; retain the other PBR maps.
@@ -1042,7 +1084,7 @@ def add_surface_textures(mesh):
                 vv=max(.002,min(.998,(z-2.10)/.64))*.5
                 if poly.normal.y>-.18:vv+=.5
             else:
-                uu=max(.002,min(.998,.5+(abs(x)-.0985)/.087))
+                uu=max(.002,min(.998,.5+(abs(x)-.108)/.087))
                 vv=max(.002,min(.998,.5+(z-2.475)/.060))
             uv.data[li].uv=(uu,vv)
     log('Packed PBR surface maps and dedicated painted face and eyeball maps')
@@ -1613,7 +1655,7 @@ def validate_glb(path, blended_vertices, ground_report=None, sculpt_report=None)
     report = {
         'status': 'PASS' if passed else 'FAIL',
         'blender_version': bpy.app.version_string,
-        'asset_version': '0.7.0',
+        'asset_version': '0.7.2',
         'polyhaven_cc0_source_count': len(pbr_sources),
         'polyhaven_attribution': '3D assets and source textures from Poly Haven (https://polyhaven.com), CC0',
         'blended_vertices_in_blender': blended_vertices,
@@ -1708,6 +1750,10 @@ def main():
     armature = create_armature()
     sculpt_report=build_character()
     mesh_obj = join_and_skin(armature)
+    # Match the reference's narrower frontal silhouette and deeper torso/profile.
+    armature.scale.x *= .92
+    armature.scale.y *= 1.22
+    log('Reference proportion correction: X 0.92, Y 1.22, Z 1.00')
     # Blender may suffix duplicate vertex-group names when many separately
     # authored detail splines are joined. Merge bone.001 back into its actual
     # deform bone before validating; never export a zero-weight detail vertex.
