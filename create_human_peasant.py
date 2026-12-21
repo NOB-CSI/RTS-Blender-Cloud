@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 RTS Human Peasant - Blender procedural starter
-Target: Blender 5.3.1 (v0.5.0 connected anatomical cage and fitted garments)
+Target: Blender 5.3.1 (v0.6.0 artist anatomical surface and painted details)
 Creates:
   output/Human_Peasant.blend
   output/Human_Peasant.glb
@@ -533,12 +533,15 @@ def build_character():
             'wall_thickness':thickness,'final_vertices':len(ob.data.vertices)}
         PARTS.append(ob);return ob
     # Visible skin trimmed only after all clothes were defined.
-    def is_skin(r,f):return r.startswith(('head:','neck:','arm:')) or r.startswith('sleeve:') and r.endswith(':2')
+    def is_skin(r,f):return r.startswith(('neck:','arm:')) or r.startswith('sleeve:') and r.endswith(':2')
     skin=surface('Skin - visible connected head neck and arms',is_skin,'skin',level=2)
     def cloth_fold(p):
         x,y,z=p; a=abs(x)
         # Wider tension folds near the elbow, underarm and waist, not global noise.
-        return .013*math.sin(31*z+5*x)*math.exp(-((z-1.68)/.18)**2)+.012*math.sin(24*z-7*x)*math.exp(-((z-1.44)/.13)**2)
+        def ridge(t,w):return math.exp(-(t/w)**2)
+        return (.027*ridge(z-1.69+.12*(a-.58)+.10*y,.035)-.012*ridge(z-1.73+.09*(a-.58),.023)
+            +.022*ridge(z-1.80+.24*(a-.54)-.09*y,.038)
+            +.020*ridge(z-1.48-.17*x+.09*y,.045)-.008*ridge(z-1.43-.17*x,.024))
     shirt=surface('02 Linen shirt - joined torso and sleeves',
         lambda r,f:r.startswith(('torso:','neck:','sleeve:')),'shirt',.037,.020,2,cloth_fold)
     # Deep front neckline, armholes and a continuous blue torso garment.
@@ -553,9 +556,12 @@ def build_character():
         lambda p:.009*math.sin(p.z*24+p.x*5)*math.exp(-((p.z-1.52)/.18)**2))
     pants=surface('04 Trousers - continuous pelvis crotch and legs',
         lambda r,f:r.startswith(('pelvis:','pants:')),'pants',.055,.021,2,
-        lambda p:.021*math.sin(32*p.z+7*p.y+2*p.x)*math.exp(-((p.z-.70)/.22)**2)+.010*math.sin(18*p.z+11*p.y))
+        lambda p: .038*math.exp(-((p.z-.68-.26*p.y+.10*abs(p.x))/.036)**2)
+        -.013*math.exp(-((p.z-.72-.26*p.y+.10*abs(p.x))/.024)**2)
+        +.029*math.exp(-((p.z-.82+.21*p.y-.08*abs(p.x))/.045)**2)
+        +.018*math.exp(-((p.z-.97+.25*p.y)/.049)**2))
     gloves=surface('05 Leather gloves - shaped from hand skin',
-        lambda r,f:r.startswith('glove:'),'leather',.024,.015,2)
+        lambda r,f:r.startswith('glove:') and r.split(':')[-1].isdigit() and int(r.split(':')[-1])<=7,'leather',.024,.015,2)
     boots=surface('06 Boots - shaped from calf ankle and foot',
         lambda r,f:r.startswith('boot:'),'boots',.041,.022,2,
         lambda p:.008*math.sin(p.z*38+6*p.y)*math.exp(-((p.z-.27)/.16)**2))
@@ -681,44 +687,78 @@ def build_character():
             t=j/6;x=sign*(.10+.082*math.sin(t*2.5));z=1.64+.25*t
             emblem_poly('Laurel embroidery',[(x-.012,z-.015),(x+.025*sign,z+.012),(x+.009,z+.035),(x-.014*sign,z+.015)])
     emblem_poly('Rear diamond',[(0,2.00),(.043,1.945),(0,1.89),(-.043,1.945)],1)
-    # Integrated facial skin already contains nose, brow and cheek form.
-    # Eyeballs are legitimately separate anatomical structures.
+    # Artist-built CC0 topology, not primitive facial or finger solids.
+    anatomical=json.load(open(os.path.join(SCRIPT_DIR,'assets','mh_anatomy.json'),encoding='utf-8'))
+    def head_map(p):
+        x,y,z=p; zz=2.46+(y-7.28415)*.173
+        xx=x*.320*(1+.15*math.exp(-((y-6.70)/.50)**2))
+        yy=-(z-.53)*.247
+        if z>.8:
+            yy-=.019*math.exp(-((abs(xx)-.11)/.070)**2-((zz-2.515)/.028)**2)
+            yy-=.019*math.exp(-(xx/.057)**2-((zz-2.414)/.072)**2)
+        return Vector((xx,yy,zz))
+    hv=[head_map(p) for p in anatomical['head']['v']]
+    def refined(name,vertices,faces,material,bone,levels=1):
+        ob=make_mesh(name,vertices,faces,[bone]*len(vertices),material)
+        activate(ob);mod=ob.modifiers.new('Sculpt surface subdivision','SUBSURF');mod.levels=levels
+        bpy.ops.object.modifier_apply(modifier=mod.name);PARTS.append(ob)
+        return ob
+    headob=refined('Artist topology - ears lips lids and nose',hv,anatomical['head']['f'],'face_skin','head')
+    stash(headob,'SOURCE - artist facial topology CC0')
     for sign in [-1,1]:
-        ell('Eyeball',(sign*.106,-.171,2.458),(.036,.036,.027),'eye_white','head',24)
-        ell('Iris',(sign*.105,-.201,2.458),(.015,.006,.014),'iris','head',16)
-        ell('Pupil',(sign*.105,-.207,2.458),(.007,.004,.010),'eye','head',12)
-        # Ears are small sculpted surfaces, not part of the main torso construction.
-        loft('Ear cartilage',(sign*.215,.005,2.365),(sign*.226,.003,2.493),
-             [(0,.020,.016,(0,0,0),'head'),(.25,.039,.026,(0,0,0),'head'),(.65,.046,.028,(0,0,0),'head'),(1,.018,.016,(0,0,0),'head')],'skin',18)
-        path_tube('Eyebrow sculpt',[(sign*.045,-.219,2.494),(sign*.105,-.212,2.508),(sign*.164,-.178,2.492)],.014,'hair','head')
-    # Beard is a continuous relief surface, with sculpted directional ridges
-    # embedded into its mesh rather than separate cylindrical hair pieces.
-    beard_rows=[(2.095,.023,.064,-.130),(2.13,.102,.122,-.13),(2.19,.181,.148,-.117),
-        (2.245,.215,.150,-.097),(2.30,.215,.136,-.085),(2.35,.168,.104,-.104)]
-    bv=[];bf=[];bw=[];n=64
-    for z,rx,ry,cy in beard_rows:
-        for j in range(n):
-            t=2*math.pi*j/n
-            f=1+.065*math.cos(13*t+7*z)+.027*math.sin(23*t-11*z)
-            bv.append((rx*math.cos(t)*f,cy+ry*math.sin(t)*f,z+.007*math.sin(7*t)));bw.append('head')
-    for i in range(len(beard_rows)-1):
-        for j in range(n):
-            k=i*n+j;l=i*n+(j+1)%n;bf.append((k,l,l+n,k+n))
-    bf.extend([tuple(reversed(range(n))),tuple(range((len(beard_rows)-1)*n,len(beard_rows)*n))])
-    ob=make_mesh('Sculpted continuous beard mass',bv,bf,bw,'hair');activate(ob)
-    mod=ob.modifiers.new('Beard surface sculpt','SUBSURF');mod.levels=1;bpy.ops.object.modifier_apply(modifier=mod.name);PARTS.append(ob)
-    for sign in [-1,1]:
-        loft('Swept moustache',(sign*.016,-.286,2.344),(sign*.163,-.211,2.285),
-             [(0,.018,.017,(0,0,0),'head'),(.25,.034,.030,(0,-.009,.01),'head'),
-              (.60,.030,.028,(0,-.005,.016),'head'),(1,.007,.009,(0,0,0),'head')],'hair',24)
-    # Hair cap and sideburns are extracted from the same head surface.
-    surface('07 Hair scalp and nape',lambda r,f:r.startswith('head:') and
-        ((sum(V[i].z for i in f)/len(f)>2.39 and sum(V[i].y for i in f)/len(f)>.025)
-          or sum(V[i].z for i in f)/len(f)>2.57),'hair',.035,.018,2,
-        lambda p:.012*math.sin(65*p.x+7*p.z))
-    rings_z('Tailored work cap',0,.003,[(2.535,.222,.190,0,'head'),(2.56,.244,.203,0,'head'),
-        (2.595,.248,.207,0,'head'),(2.642,.232,.194,0,'head'),(2.683,.185,.150,0,'head'),(2.702,.035,.032,0,'head')],'cap',48)
-    rings_z('Cap lower seam band',0,0,[(2.535,.221,.188,0,'head'),(2.55,.235,.196,0,'head'),(2.578,.237,.199,0,'head')],'cap_shadow',48)
+        ev=[head_map((sign*p[0],p[1],p[2])) for p in anatomical['eye']['v']]
+        ef=anatomical['eye']['f'] if sign==1 else [list(reversed(q)) for q in anatomical['eye']['f']]
+        refined('Single anatomical eyeball '+str(sign),ev,ef,'eye_painted','head',2)
+    # Transform real palm, finger and thumb loops into the existing glove cuff.
+    sw=Vector((4.31185,2.4518125,1.75655));sa=Vector((.30,-.62,.70)).normalized()
+    ss=Vector((.70,.04,-.30));ss=(ss-sa*ss.dot(sa)).normalized();sn=sa.cross(ss).normalized()
+    for sign,side in [(1,'L'),(-1,'R')]:
+        da=Vector((sign*.075,-.055,-.195)).normalized()
+        ds=Vector((sign*.95,0,.35));ds=(ds-da*ds.dot(da)).normalized();dn=da.cross(ds).normalized()
+        origin=Vector((sign*.835,-.027,1.342));gv=[]
+        for p in anatomical['hand']['v']:
+            d=Vector(p)-sw;l=d.dot(sa)*.151;w=d.dot(ss)*.195;h=d.dot(sn)*.185
+            curl=max(0.,l-.115);l-=curl*curl*(1.9 if sign<0 else .9);h+=curl*curl*(2.2 if sign<0 else 1.1)
+            gv.append(origin+da*l+ds*w+dn*h)
+        ob=refined('Tailored glove - independent finger topology '+side,gv,anatomical['hand']['f'],'leather','hand.'+side)
+        stash(ob,'SOURCE - anatomically modeled glove '+side)
+    # Hair follows the real head, with directed relief in a continuous scalp.
+    hf=[q for q in anatomical['head']['f'] if ((sum(hv[i].z for i in q)/len(q)>2.38 and sum(hv[i].y for i in q)/len(q)>.035) or sum(hv[i].z for i in q)/len(q)>2.586)]
+    hi=sorted(set(i for q in hf for i in q));hm={i:j for j,i in enumerate(hi)};hverts=[]
+    center=Vector((0,.025,2.49))
+    for i in hi:
+        p=hv[i];a=math.atan2(p.x,p.y-.025)
+        hverts.append(p+(p-center).normalized()*(.032+.012*math.cos(18*a+4*p.z)+.006*math.sin(31*a+12*p.z)))
+    ob=refined('Flowing scalp and nape',hverts,[[hm[i] for i in q] for q in hf],'hair','head')
+    activate(ob);mod=ob.modifiers.new('Hair volume','SOLIDIFY');mod.thickness=.016;bpy.ops.object.modifier_apply(modifier=mod.name)
+    # Beard and moustache carved into a single dense sculpt surface.
+    br=[(2.075,.045,.050,-.145),(2.11,.135,.105,-.137),(2.16,.205,.144,-.115),
+        (2.21,.237,.157,-.086),(2.26,.245,.152,-.068),(2.31,.225,.137,-.065),
+        (2.35,.185,.100,-.083),(2.385,.133,.065,-.095)]
+    bv=[];bf=[];n=96;rowsN=41
+    for j in range(rowsN):
+        t=j/(rowsN-1);k=min(len(br)-2,int(t*(len(br)-1)));f=t*(len(br)-1)-k
+        z,rx,ry,cy=[(1-f)*a+f*b for a,b in zip(br[k],br[k+1])]
+        for i in range(n):
+            a=2*math.pi*i/n;w=a+.17*math.sin(5*a+3*t)*(1-t)
+            cl=.045*math.cos(13*w+2.5*t)+.029*math.cos(23*w-2*t)+.014*math.sin(41*w+3*t)
+            m=.035*math.exp(-((z-2.342)/.022)**2)*max(0,-math.sin(a))*(.45+.55*abs(math.sin(2.3*a)))
+            bv.append((rx*math.cos(a)*(1+cl),cy+ry*math.sin(a)*(1+cl)-m,z+.014*math.sin(9*a+.6*t)*(1-t)**2))
+    for j in range(rowsN-1):
+        for i in range(n):
+            a=j*n+i;b=j*n+(i+1)%n;bf.append((a,b,b+n,a+n))
+    bf.extend([tuple(reversed(range(n))),tuple(range((rowsN-1)*n,rowsN*n))])
+    PARTS.append(make_mesh('Carved beard and integrated moustache',bv,bf,['head']*len(bv),'hair'))
+    cap=rings_z('Tailored work cap',0,.004,[(2.545,.229,.200,0,'head'),(2.57,.253,.217,0,'head'),
+        (2.609,.256,.218,0,'head'),(2.646,.242,.207,0,'head'),(2.681,.190,.163,0,'head'),(2.701,.075,.067,0,'head')],'cap',64)
+    for v in cap.data.vertices:
+        x,y,z=v.co;a=math.atan2(y-.004,x);f=1+.025*math.cos(8*a+.7)*max(0.,z-2.55)/.15
+        v.co.x*=f;v.co.y=.004+(y-.004)*f;v.co.z+=.007*math.cos(8*a)*math.exp(-((z-2.65)/.065)**2)
+    activate(cap);mod=cap.modifiers.new('Tailored cap smoothing','SUBSURF');mod.levels=1;bpy.ops.object.modifier_apply(modifier=mod.name)
+    rings_z('Cap lower seam band',0,0,[(2.545,.231,.198,0,'head'),(2.55,.242,.211,0,'head'),(2.578,.244,.213,0,'head')],'cap_shadow',48)
+    layer_report['artist_anatomy']={'source':anatomical['source'],'license':anatomical['license'],
+        'head_faces':len(anatomical['head']['f']),'hand_faces_each':len(anatomical['hand']['f']),
+        'eyes':'one anatomical eyeball per socket, iris and pupil painted, eyebrows painted on skin'}
     # Rigid forged tool is deliberately a separate manufactured asset.
     rod('Axe ash shaft',(-.86,-.060,1.29),(-1.18,-.071,.70),.040,'wood','hand.R',.034)
     blade=[(-1.12,-.13,.87),(-1.28,-.13,.92),(-1.34,-.13,.82),(-1.32,-.13,.71),(-1.45,-.13,.48),(-1.38,-.13,.40),(-1.29,-.13,.45),(-1.18,-.13,.64),(-1.10,-.13,.72)]
@@ -797,7 +837,67 @@ def add_surface_textures(mesh):
         mat.node_tree.links.new(t.outputs['Color'],separate.inputs['Color'])
         mat.node_tree.links.new(separate.outputs['Green'],bsdf.inputs['Roughness'])
         mat.node_tree.links.new(separate.outputs['Blue'],bsdf.inputs['Metallic'])
-    log('Packed base-color, normal and metallic-roughness maps for '+str(len(kinds))+' materials')
+    # Separate mapped facial surface. Paint real skin-color variation, brow hairs,
+    # eyelid shadows, freckles and creases in anatomical coordinates.
+    N=1024
+    u,v=np.meshgrid(np.arange(N,dtype=np.float32)/(N-1),np.arange(N,dtype=np.float32)/(N-1))
+    xx=(u*2-1)*.32;zz=2.10+v*.64
+    ax=np.abs(xx)
+    g=lambda a,b,c,d:np.exp(-((xx-a)/b)**2-((zz-c)/d)**2)
+    ga=lambda a,b,c,d:np.exp(-((ax-a)/b)**2-((zz-c)/d)**2)
+    rng=np.random.default_rng(1221);fine=rng.random((N,N),dtype=np.float32)-.5
+    tone=1+.19*g(0,.12,2.43,.17)+.13*ga(.15,.10,2.39,.075)-.28*ga(.10,.069,2.467,.019)-.19*ga(.22,.06,2.43,.12)
+    color=np.array([.57,.29,.14],dtype=np.float32)[None,None,:]*tone[:,:,None]
+    color+=ga(.145,.08,2.37,.07)[:,:,None]*np.array([.045,-.008,-.012])
+    # Tapered eyebrows, individually directional hair strokes painted in UV.
+    bz=2.510+.015*np.sin(np.clip((ax-.040)/.15,0,1)*np.pi)-.13*np.maximum(ax-.13,0)
+    mask=np.exp(-((zz-bz)/(.010+.004*np.cos(ax*17)))**4)*np.clip((ax-.031)/.022,0,1)*np.clip((.184-ax)/.026,0,1)
+    strand=.75+.22*np.cos(950*ax+110*(zz-bz)+2*np.sin(75*ax))
+    brown=np.stack((.070*strand,.027*strand,.010*strand),axis=2)
+    color=color*(1-mask[:,:,None])+brown*mask[:,:,None]
+    # Subtle lid and forehead wrinkles / crow's feet, not painted black lines.
+    wrinkle=np.zeros_like(xx)
+    for j in range(3):
+        wrinkle+=np.exp(-((zz-(2.55+j*.021+.007*np.cos(14*xx)))/.0028)**2)*np.exp(-(xx/.14)**4)*.08
+        wrinkle+=np.exp(-((zz-(2.466-(ax-.143)*(.35+j*.21)-j*.008))/.0028)**2)*np.exp(-((ax-.155)/.029)**2)*.06
+    color*=np.clip(1-wrinkle+.04*fine,.7,1.12)[:,:,None]
+    def srgb(a):return np.where(a<=.0031308,12.92*a,1.055*np.power(np.clip(a,0,1),1/2.4)-.055)
+    mat=MAT['face_skin'];bsdf=mat.node_tree.nodes.get('Principled BSDF')
+    face_rgb=np.clip(color,0,1)
+    # Top half of atlas is neutral side/back skin, so eyebrows cannot repeat.
+    atlas=np.empty_like(face_rgb)
+    half=N//2
+    atlas[:half]=face_rgb[::2]
+    atlas[half:]=np.clip(np.array([.52,.27,.13])[None,None,:]*(1+.10*np.sin(u[half:]*12)+.03*fine[half:])[:,:,None],0,1)
+    node=image_node(mat,'face_skin','anatomical_paint',srgb(atlas),'sRGB')
+    mat.node_tree.links.new(node.outputs['Color'],bsdf.inputs['Base Color'])
+    # The image is a single painted radial iris, limbal ring and pupil, not mesh layers.
+    er=np.sqrt(((u-.5)*2)**2+((v-.5)*2)**2);ea=np.arctan2(v-.5,u-.5)
+    iris=np.clip((.48-er)/.035,0,1);pupil=np.clip((.18-er)/.025,0,1)
+    sclera=np.ones((N,N,3),dtype=np.float32)*np.array([.62,.55,.43])
+    radial=.55+.25*np.sin(49*ea+23*er)+.12*np.cos(89*ea-31*er)
+    irgb=np.stack((.21*radial,.10*radial,.035*radial),axis=2)
+    eye=sclera*(1-iris[:,:,None])+irgb*iris[:,:,None]
+    eye*=1-.65*np.exp(-((er-.445)/.025)**2)[:,:,None]
+    eye=eye*(1-pupil[:,:,None])+np.array([.008,.005,.003])*pupil[:,:,None]
+    mat=MAT['eye_painted'];bsdf=mat.node_tree.nodes.get('Principled BSDF')
+    node=image_node(mat,'eye_painted','radial_iris',srgb(eye),'sRGB')
+    mat.node_tree.links.new(node.outputs['Color'],bsdf.inputs['Base Color'])
+    # Correct UVs only for the new anatomy materials; retain the other PBR maps.
+    for poly in mesh.data.polygons:
+        mat=mesh.data.materials[poly.material_index]
+        if mat not in (MAT['face_skin'],MAT['eye_painted']):continue
+        for li in poly.loop_indices:
+            x,y,z=mesh.data.vertices[mesh.data.loops[li].vertex_index].co
+            if mat==MAT['face_skin']:
+                uu=max(.002,min(.998,.5+x/.64))
+                vv=max(.002,min(.998,(z-2.10)/.64))*.5
+                if poly.normal.y>-.18:vv+=.5
+            else:
+                uu=max(.002,min(.998,.5+(abs(x)-.0985)/.087))
+                vv=max(.002,min(.998,.5+(z-2.460)/.060))
+            uv.data[li].uv=(uu,vv)
+    log('Packed PBR surface maps and dedicated painted face and eyeball maps')
 
 def join_and_skin(armature):
     if not PARTS:
@@ -1067,7 +1167,7 @@ def validate_glb(path, blended_vertices, ground_report=None, sculpt_report=None)
     report = {
         'status': 'PASS' if passed else 'FAIL',
         'blender_version': bpy.app.version_string,
-        'asset_version': '0.5.0',
+        'asset_version': '0.6.0',
         'blended_vertices_in_blender': blended_vertices,
         'glb_bytes': os.path.getsize(path),
         'triangles': sum(data['accessors'][p['indices']]['count']//3 for m in data.get('meshes',[]) for p in m['primitives'] if 'indices' in p and p.get('mode',4)==4),
@@ -1153,7 +1253,10 @@ def main():
         if os.path.isfile(old):
             os.remove(old)
     clear_scene()
-    MAT.update(create_materials())
+    MAT.update(create_materials()
+    )
+    MAT['face_skin']=make_material('Anatomical face - local painted skin',(.58,.32,.19),.78)
+    MAT['eye_painted']=make_material('Single eye surface - painted iris',(.56,.50,.39),.32)
     armature = create_armature()
     sculpt_report=build_character()
     mesh_obj = join_and_skin(armature)
