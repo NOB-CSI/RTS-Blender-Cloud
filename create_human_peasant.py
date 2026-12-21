@@ -366,7 +366,7 @@ def build_character():
         (1.82,.478,.291,0,'chest'),(1.94,.456,.265,.007,'chest'),
         (2.035,.370,.220,.012,'chest'),(2.10,.218,.155,.004,mix('chest','neck',.65)),
         (2.18,.135,.122,0,'neck'),(2.22,.140,.125,-.008,mix('neck','head',.70)),
-        (2.245,.176,.146,-.025,'head',.005),(2.28,.202,.168,-.018,'head'),
+        (2.245,.176,.146,-.025,'head'),(2.28,.202,.168,-.018,'head'),
         (2.32,.223,.181,-.008,'head'),(2.36,.232,.190,0,'head'),
         (2.40,.224,.189,.003,'head'),(2.44,.218,.187,.003,'head'),
         (2.47,.223,.186,.003,'head'),(2.50,.218,.182,.004,'head'),
@@ -795,7 +795,7 @@ def build_character():
         p=hv[i];a=math.atan2(p.x,p.y-.025)
         d=.024+.006*math.cos(21*a+5*p.z)+.004*math.sin(37*a+15*p.z)
         v=p+(p-center).normalized()*d;v.z=min(v.z,2.565);hverts.append(v)
-    ob=refined('Connected sculpted scalp and nape',hverts,[[hm[i] for i in q] for q in hf],'hair','head',.007)
+    ob=refined('Connected sculpted scalp and nape',hverts,[[hm[i] for i in q] for q in hf],'hair','head')
     activate(ob);mod=ob.modifiers.new('Hair volume','SOLIDIFY');mod.thickness=.008;mod.thickness_clamp=.7;bpy.ops.object.modifier_apply(modifier=mod.name)
     # Face-conforming beard volume with a curved cheek line and tapered chin.
     facial_bvh=BVHTree.FromPolygons([v.co.copy() for v in headob.data.vertices],[tuple(p.vertices) for p in headob.data.polygons])
@@ -826,12 +826,12 @@ def build_character():
         for j in range(7):
             t=j/6;z=2.322-.245*t-.010*abs(x0)/.17;x=x0*(1+.12*t)+.003*math.sin(7*t+k*.8)
             pts.append((x,beard_front_y(x,z),z))
-        tapered_path_tube('Individual beard lock '+str(k),pts,[.20,.65,1,.88,.62,.32,.02],'hair_light' if k%4==0 else 'hair','head')
+        tapered_path_tube('Individual beard lock '+str(k),pts,[.20,.65,1,.88,.62,.32,.02],'hair_light' if k%4==0 else 'hair','head',.006)
     for sign in (-1,1):
         moustache=[(sign*.010,-.265,2.352),(sign*.042,-.277,2.365),(sign*.080,-.270,2.357),(sign*.116,-.247,2.337),(sign*.133,-.230,2.321)]
         tapered_path_tube('Swept moustache '+str(sign),moustache,[.10,1,.92,.55,.02],'hair_light','head',.006)
         sideburn=[(sign*.157,-.030,2.475),(sign*.175,-.050,2.438),(sign*.177,-.072,2.393),(sign*.164,-.091,2.352)]
-        tapered_path_tube('Layered sideburn '+str(sign),sideburn,[.15,1,.75,.03],'hair','head')
+        tapered_path_tube('Layered sideburn '+str(sign),sideburn,[.15,1,.75,.03],'hair','head',.006)
     cap=rings_z('Tailored work cap',0,.004,[(2.515,.235,.208,0,'head'),(2.54,.257,.222,0,'head'),
         (2.579,.260,.223,0,'head'),(2.616,.246,.212,0,'head'),(2.651,.194,.168,0,'head'),(2.671,.075,.067,0,'head')],'cap',64)
     for v in cap.data.vertices:
@@ -851,7 +851,7 @@ def build_character():
     for sign in (-1,1):
         for k in range(4):
             x=sign*(.045+.037*k);strand=[(x,.13,2.548),(x+sign*.006,.165,2.505),(x+sign*.010,.185,2.455),(x+sign*.014,.173,2.390),(x+sign*.018,.145,2.350)]
-            tapered_path_tube('Back hair lock '+str(sign)+' '+str(k),strand,[.08,.8,1,.65,.02],'hair_light' if k%3==0 else 'hair','head')
+            tapered_path_tube('Back hair lock '+str(sign)+' '+str(k),strand,[.08,.8,1,.65,.02],'hair_light' if k%3==0 else 'hair','head',.005)
     # Glove finger/palm seam detail, with the dark glove leather as its own material.
     for sign,side in [(1,'L'),(-1,'R')]:
         stitch_dashes('Glove palm seam '+side,[(sign*.790,-.118,1.270),(sign*.835,-.145,1.285),(sign*.885,-.142,1.275),(sign*.925,-.118,1.252)],.020,.009,.0018,'thread','hand.'+side)
