@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 RTS Human Peasant - Blender procedural starter
-Target: Blender 5.3.1 (v0.3.1 reference-guided prototype)
+Target: Blender 5.3.1 (v0.4.0 sculpted reference-guided prototype)
 Creates:
   output/Human_Peasant.blend
   output/Human_Peasant.glb
@@ -320,10 +320,10 @@ def build_character():
         # Arms: continuous cream sleeve and exposed brawny forearm.
         upper='upper_arm.'+side; lower='forearm.'+side; hand='hand.'+side
         shoulder=(sign*.35,0,1.96); elbow=(sign*.56,0,1.65); wrist=(sign*.72,-.025,1.34)
-        loft('Rolled shirt sleeve '+side,shoulder,elbow,[(-.10,.115,.13,(0,0,0),upper),(.05,.19,.18,(0,0,0),upper),(.40,.195,.19,(0,0,0),upper),(.70,.165,.17,(0,0,0),upper),(.84,.16,.16,(0,0,0),{upper:.85,lower:.15}),(.94,.153,.155,(0,0,0),{upper:.7,lower:.3})],'shirt')
+        loft('Rolled shirt sleeve '+side,shoulder,elbow,[(-.10,.115,.13,(0,0,0),upper),(.05,.19,.18,(0,0,0),upper),(.40,.204,.205,(0,0,0),upper),(.70,.165,.17,(0,0,0),upper),(.84,.16,.16,(0,0,0),{upper:.85,lower:.15}),(.94,.153,.155,(0,0,0),{upper:.7,lower:.3})],'shirt')
         loft('Sleeve folded edge '+side,shoulder,elbow,[(.64,.17,.176,(0,0,0),upper),(.73,.183,.185,(0,0,0),upper),(.81,.17,.172,(0,0,0),{upper:.85,lower:.15}),(.89,.176,.176,(0,0,0),{upper:.75,lower:.25}),(.96,.158,.16,(0,0,0),{upper:.65,lower:.35})],'shirt_shadow')
-        loft('Arm muscles '+side,elbow,wrist,[(-.18,.137,.145,(0,0,0),{upper:.75,lower:.25}),(0,.138,.147,(0,0,0),{upper:.5,lower:.5}),(.22,.155,.149,(0,0,0),{upper:.15,lower:.85}),(.46,.142,.136,(0,0,0),lower),(.70,.108,.111,(0,0,0),lower),(1,.09,.10,(0,0,0),{lower:.75,hand:.25})],'skin')
-        loft('Leather glove cuff '+side,elbow,wrist,[(.50,.137,.135,(0,0,0),lower),(.55,.155,.15,(0,0,0),lower),(.67,.144,.145,(0,0,0),lower),(.95,.104,.112,(0,0,0),{lower:.75,hand:.25}),(1.03,.107,.115,(0,0,0),{lower:.3,hand:.7})],'leather')
+        loft('Arm muscles '+side,elbow,wrist,[(-.18,.137,.145,(0,0,0),{upper:.75,lower:.25}),(0,.138,.147,(0,0,0),{upper:.5,lower:.5}),(.22,.177,.161,(0,-.018,0),{upper:.15,lower:.85}),(.46,.155,.143,(0,-.012,0),lower),(.70,.108,.111,(0,0,0),lower),(1,.09,.10,(0,0,0),{lower:.75,hand:.25})],'skin')
+        loft('Leather glove cuff '+side,elbow,wrist,[(.50,.153,.151,(0,0,0),lower),(.55,.165,.166,(0,0,0),lower),(.67,.144,.145,(0,0,0),lower),(.95,.104,.112,(0,0,0),{lower:.75,hand:.25}),(1.03,.107,.115,(0,0,0),{lower:.3,hand:.7})],'leather')
         ell('Palm '+side,(sign*.75,-.035,1.29),(.105,.105,.13),'leather',hand)
         for j in range(4):
             xx=sign*(.69+j*.043)
@@ -356,10 +356,19 @@ def build_character():
         plate('Gold tabard hem '+str(flip),[(-.19,y,1.43),(.19,y,1.43),(.19,y,.97),(0,y,.89),(-.19,y,.97)],.024,'gold','pelvis')
         yo=y+flip*.024
         plate('Blue hanging cloth '+str(flip),[(-.153,yo,1.40),(.153,yo,1.40),(.153,yo,1.00),(0,yo,.94),(-.153,yo,1.00)],.015,'blue','pelvis')
+    # Layered blue and gold side skirts, as in the reference.
+    for sign in [-1,1]:
+        for flip in [-1,1]:
+            y=flip*.202
+            plate('Side tabard gold hem',[(sign*.16,y,1.35),(sign*.34,y,1.35),
+                (sign*.385,y,.995),(sign*.245,y,.955)],.028,'gold','pelvis')
+            y2=y+flip*.026
+            plate('Side tabard blue inset',[(sign*.175,y2,1.33),(sign*.322,y2,1.33),
+                (sign*.356,y2,1.024),(sign*.245,y2,.989)],.012,'blue','pelvis')
     # Belt, metal buckle, straps and pouches.
     rings_z('Wide leather belt',0,0,[(1.35,.35,.251,0,'pelvis'),(1.36,.36,.26,0,'pelvis'),(1.47,.36,.26,0,'pelvis'),(1.49,.35,.25,0,'pelvis')],'leather')
-    box('Belt buckle steel',(0,-.274,1.42),(.16,.058,.13),'metal', 'pelvis')
-    box('Buckle inset',(0,-.308,1.42),(.105,.020,.080),'leather','pelvis',.008)
+    box('Belt buckle steel',(0,-.274,1.42),(.195,.066,.155),'metal', 'pelvis')
+    box('Buckle inset',(0,-.308,1.42),(.134,.025,.102),'leather','pelvis',.008)
     box('Buckle pin',(0,-.324,1.42),(.10,.016,.014),'metal','pelvis',.003)
     # Broad flat leather straps follow the torso rather than floating above it.
     def strap_weights(z):
@@ -408,9 +417,9 @@ def build_character():
         pos=torso_surface(x,1.92,-1,.028)
         box('Suspender buckle',pos,(.082,.032,.095),'gold','chest',.008)
     for x,y,z in [( .29,-.205,1.28),(-.30,.16,1.27)]:
-        box('Tool satchel',(x,y,z),(.22,.18,.27),'leather_light','pelvis',.04)
-        box('Satchel flap',(x,y-.10,z+.06),(.225,.035,.15),'leather','pelvis',.02)
-        box('Satchel latch',(x,y-.12,z+.02),(.048,.02,.07),'gold','pelvis',.006)
+        box('Tool satchel',(x,y,z),(.245,.205,.325),'leather_light','pelvis',.045)
+        box('Satchel flap',(x,y-.10,z+.06),(.25,.038,.177),'leather','pelvis',.023)
+        box('Satchel latch',(x,y-.12,z+.02),(.055,.023,.084),'gold','pelvis',.007)
     # Coiled rope, visible on the worker's right hip in the reference.
     for k in range(3):
         pts=[(-.29+(.075+k*.017)*math.cos(t*2*math.pi/40),-.26-k*.013,1.23+(.15+k*.012)*math.sin(t*2*math.pi/40)) for t in range(41)]
@@ -439,44 +448,70 @@ def build_character():
             # Original emblem was authored near y=-.27.
             vert.co.y=surface+(y+.27)
     # Adult face: structured jaw, cheeks, ears, eyebrows and layered beard.
-    rings_z('Sculpted head',0,0,[(2.19,.115,.11,-.015,'head'),(2.25,.18,.165,-.02,'head'),(2.34,.205,.18,-.005,'head'),(2.44,.204,.187,0,'head'),(2.53,.185,.17,.005,'head'),(2.60,.12,.13,.01,'head'),(2.63,.045,.06,.01,'head')],'skin',32)
+    rings_z('Sculpted head',0,0,[(2.19,.115,.11,-.015,'head'),(2.24,.165,.145,-.025,'head'),(2.31,.195,.173,-.012,'head'),(2.37,.208,.181,-.005,'head'),(2.43,.192,.178,-.002,'head'),(2.47,.202,.185,0,'head'),(2.53,.194,.176,.005,'head'),(2.60,.13,.135,.01,'head'),(2.63,.045,.06,.01,'head')],'skin',32)
     for sign in [-1,1]:
         ell('Ear',(sign*.207,.005,2.40),(.045,.06,.078),'skin','head')
         ell('Ear inner',(sign*.231,-.01,2.40),(.018,.035,.042),'skin_shadow','head',12)
-        ell('Cheek',(sign*.115,-.145,2.35),(.085,.052,.067),'skin','head')
-        ell('Eye socket',(sign*.083,-.174,2.448),(.059,.024,.024),'skin_shadow','head')
-        ell('Eye white',(sign*.083,-.190,2.448),(.034,.010,.010),'eye_white','head',16)
+        ell('Cheek',(sign*.119,-.151,2.362),(.076,.052,.051),'skin','head')
+        ell('Brow ridge',(sign*.080,-.172,2.479),(.080,.033,.037),'skin','head')
+        ell('Temple',(sign*.166,-.095,2.43),(.037,.065,.061),'skin','head')
+        ell('Eye socket',(sign*.083,-.176,2.448),(.052,.020,.018),'skin_shadow','head')
+        ell('Eye white',(sign*.083,-.190,2.448),(.032,.010,.009),'eye_white','head',16)
         ell('Iris',(sign*.081,-.199,2.448),(.012,.005,.012),'iris','head',12)
         ell('Pupil',(sign*.081,-.203,2.448),(.006,.003,.009),'eye','head',10)
         path_tube('Upper eyelid',[(sign*.044,-.190,2.45),(sign*.082,-.201,2.458),(sign*.122,-.186,2.451)],.006,'skin_shadow','head')
         path_tube('Lower eyelid',[(sign*.045,-.188,2.442),(sign*.083,-.198,2.438),(sign*.122,-.184,2.444)],.0045,'skin','head')
         path_tube('Heavy brow',[(sign*.025,-.207,2.469),(sign*.077,-.214,2.497),(sign*.139,-.180,2.487)],.019,'hair','head')
         ell('Sideburn',(sign*.176,-.045,2.35),(.039,.07,.10),'hair','head')
-    ell('Nose bridge',(0,-.182,2.418),(.037,.047,.071),'skin','head')
-    ell('Nose tip',(0,-.226,2.371),(.049,.049,.035),'skin','head')
-    rings_z('Sculpted full beard',0,-.10,[(2.095,.055,.065,-.025,'head'),(2.13,.125,.105,-.02,'head'),(2.19,.175,.13,-.02,'head'),(2.25,.192,.13,-.015,'head'),(2.30,.17,.108,-.01,'head'),(2.34,.13,.07,0,'head')],'hair',36)
-    # Irregular tapered strands following the beard surface, not straight tubes.
-    for i in range(13):
-        u=(i-6)/6; x=.156*u
-        z0=2.30-.012*abs(u); z1=2.118+.070*abs(u)
-        pts=[(x,-.10-.128*math.sqrt(max(.15,1-u*u)),z0),
-             (x*.92+.009*math.sin(i),-.11-.132*math.sqrt(max(.10,1-u*u)),(z0+z1)*.5),
-             (x*.60,-.125-.092*math.sqrt(max(.1,1-u*u)),z1)]
-        path_tube('Fine beard ridge '+str(i),pts,.008 if i%3 else .011,'hair_light','head')
-
+    ell('Nose bridge',(0,-.185,2.421),(.037,.053,.080),'skin','head')
+    ell('Nose tip',(0,-.245,2.367),(.053,.052,.035),'skin','head')
     for sign in [-1,1]:
-        ell('Mustache',(sign*.067,-.229,2.329),(.078,.037,.035),'hair','head')
+        ell('Nose wing',(sign*.039,-.224,2.354),(.028,.028,.020),'skin','head',16)
+        ell('Nostril',(sign*.034,-.248,2.343),(.012,.008,.005),'skin_shadow','head',12)
+    path_tube('Mouth shadow',[(-.064,-.237,2.316),(0,-.255,2.311),(.064,-.237,2.316)],.009,'skin_shadow','head')
+    # Sculpted tapered beard, with irregular sweeping locks.
+    beard_rows=[(2.075,.018,.033,-.066,'head'),(2.105,.085,.087,-.051,'head'),
+        (2.155,.151,.136,-.034,'head'),(2.215,.197,.153,-.016,'head'),
+        (2.265,.205,.149,0,'head'),(2.305,.179,.111,.004,'head'),
+        (2.340,.128,.067,.008,'head')]
+    rings_z('Sculpted full beard',0,-.108,beard_rows,'hair',44)
+    def beard_front(x,z):
+        for aa,bb in zip(beard_rows,beard_rows[1:]):
+            if aa[0]<=z<=bb[0]:
+                t=(z-aa[0])/(bb[0]-aa[0]);rx=aa[1]+t*(bb[1]-aa[1]);ry=aa[2]+t*(bb[2]-aa[2])
+                cy=-.108+aa[3]+t*(bb[3]-aa[3])
+                return cy-ry*math.sqrt(max(.025,1-(x/rx)**2))
+        return -.16
+    for i in range(23):
+        u=(i-11)/11; z0=2.305-.035*abs(u);z1=2.093+.105*abs(u)
+        pts=[]
+        for j in range(15):
+            t=j/14;z=z0+(z1-z0)*t
+            rx=max(.02,.18*(1-.65*t))
+            x=u*rx+.009*math.sin(t*5+i)*math.sin(math.pi*t)
+            pts.append((x,beard_front(x,z)-.004,z))
+        path_tube('Swept beard lock '+str(i),pts,.006 if i%3 else .009,'hair_light' if i%4==0 else 'hair','head')
+    for sign in [-1,1]:
+        st=(sign*.018,-.264,2.330);en=(sign*.142,-.215,2.280)
+        loft('Tapered moustache',st,en,[(0,.017,.015,(0,0,0),'head'),
+            (.23,.029,.024,(0,-.008,.009),'head'),(.50,.028,.023,(0,-.008,.018),'head'),
+            (.78,.020,.016,(0,-.004,.010),'head'),(1,.004,.006,(0,0,0),'head')],'hair',16)
+        for k in range(3):
+            path_tube('Moustache hair ridge',[(sign*(.025+.037*j/12+k*.006),-.275+.005*k,2.334+.005*k-.009*j/12) for j in range(13)],.003,'hair_light','head')
     ell('Back hair',(0,.052,2.48),(.204,.15,.17),'hair','head')
     rings_z('Tailored cloth cap',0,0,[(2.535,.195,.177,0,'head'),(2.565,.215,.190,0,'head'),(2.61,.233,.205,0,'head'),(2.665,.208,.183,0,'head'),(2.695,.135,.115,0,'head'),(2.70,.035,.04,0,'head')],'cap',32)
-    ell('Cap visor',(0,-.105,2.565),(.205,.13,.026),'cap_shadow','head')
+    rings_z('Cap sewn lower band',0,0,[(2.545,.197,.179,0,'head'),(2.557,.218,.193,0,'head'),(2.586,.22,.194,0,'head'),(2.593,.211,.190,0,'head')],'cap_shadow',40)
+    ell('Cap visor',(0,-.105,2.565),(.205,.13,.023),'cap_shadow','head')
     for angle in [0,math.pi/2,math.pi,3*math.pi/2]:
         path_tube('Cap stitched seam',[(.212*math.cos(angle)*math.sin(t),.185*math.sin(angle)*math.sin(t),2.58+.116*math.cos(t)) for t in [i*math.pi/2/16 for i in range(17)]],.0035,'cap_shadow','head')
     # Axe points downward in the right hand; steel head is a custom extruded shape.
     rod('Axe handle',(-.76,-.035,1.37),(-1.00,-.04,.81),.037,'wood','hand.R',.032)
     rod('Axe grip',(-.76,-.035,1.35),(-.83,-.036,1.18),.046,'leather_light','hand.R')
-    blade=[(-.94,-.095,.94),(-1.03,-.095,1.015),(-1.16,-.095,.99),(-1.24,-.095,.91),(-1.30,-.095,.76),(-1.31,-.095,.66),(-1.27,-.095,.59),(-1.20,-.095,.63),(-1.10,-.095,.73),(-1.02,-.095,.79),(-.94,-.095,.84)]
+    blade=[(-.94,-.095,.95),(-1.02,-.095,1.045),(-1.17,-.095,1.015),(-1.22,-.095,.96),(-1.25,-.095,.81),(-1.35,-.095,.61),(-1.32,-.095,.53),(-1.25,-.095,.49),(-1.14,-.095,.60),(-1.06,-.095,.77),(-.94,-.095,.84)]
     plate('Forged axe blade',blade,.10,'metal','hand.R')
-    plate('Sharpened axe bevel',[(-1.24,-.101,.91),(-1.30,-.101,.76),(-1.31,-.101,.66),(-1.27,-.101,.59),(-1.235,-.101,.63),(-1.26,-.101,.69),(-1.25,-.101,.76),(-1.20,-.101,.88)],.006,'steel_edge','hand.R')
+    for yy,th in [(-.101,.006),(.005,.006)]:
+        plate('Sharpened axe bevel',[(-1.25,yy,.81),(-1.35,yy,.61),(-1.32,yy,.53),(-1.25,yy,.49),(-1.215,yy,.53),(-1.275,yy,.57),(-1.30,yy,.62),(-1.225,yy,.80)],th,'steel_edge','hand.R')
+    box('Axe forged poll',(-1.047,-.045,.944),(.185,.135,.14),'metal','hand.R',.018)
     ell('Axe pin',(-1.00,-.104,.85),(.036,.015,.033),'gold','hand.R',12)
 
 
@@ -556,13 +591,12 @@ def add_reference_details():
             ell('Belt rivet',(sign*(.115+i*.048),-.261,1.421),(.014,.009,.014),'metal','pelvis',10)
 
 def add_surface_textures(mesh):
-    # Deterministic, generated (not reference-image projected) base-color maps.
-    # Box-projected UVs work on all procedural meshes, including custom lofts.
+    # Packed, tileable PBR maps generated from material-specific height fields.
+    import numpy as np
     uv=mesh.data.uv_layers.new(name='RTS_Surface_UV')
     mesh.data.uv_layers.active=uv
     for poly in mesh.data.polygons:
-        normal=poly.normal
-        axis=max(range(3),key=lambda i:abs(normal[i]))
+        axis=max(range(3),key=lambda i:abs(poly.normal[i]))
         axes=[i for i in range(3) if i!=axis]
         for li in poly.loop_indices:
             co=mesh.data.vertices[mesh.data.loops[li].vertex_index].co
@@ -570,40 +604,60 @@ def add_surface_textures(mesh):
     uv.active_render=True
     kinds={'skin':'skin','shirt':'fabric','shirt_shadow':'fabric','blue':'fabric','blue_light':'fabric','pants':'fabric','leather':'leather','leather_light':'leather','boots':'leather','cap':'fabric','cap_shadow':'fabric','hair':'hair','hair_light':'hair','rope':'fiber','wood':'wood','metal':'metal','steel_edge':'metal','gold':'metal','sole':'leather'}
     N=256
-    for key,kind in kinds.items():
-        mat=MAT[key]
-        bsdf=mat.node_tree.nodes.get('Principled BSDF')
-        base=tuple(bsdf.inputs['Base Color'].default_value[:3])
-        # The image is in sRGB, whereas Blender material factors are linear.
-        def srgb(c): return 12.92*c if c<=.0031308 else 1.055*c**(1/2.4)-.055
-        pix=[]
-        for j in range(N):
-            v=j/N
-            for i in range(N):
-                u=i/N
-                wave=.55*math.sin(2*math.pi*(3*u+2*v))+.35*math.cos(2*math.pi*(7*u-5*v))+.2*math.sin(2*math.pi*(13*u+9*v))
-                hashv=(((i*73856093)^(j*19349663))&255)/255.0-.5
-                if kind=='fabric':
-                    tone=1+.105*wave+.045*math.sin(2*math.pi*64*u)*math.cos(2*math.pi*64*v)+.045*hashv
-                elif kind in ('hair','fiber','wood'):
-                    tone=1+.11*wave+.095*math.sin(2*math.pi*(24*u+2*v)+.8*math.sin(2*math.pi*3*v))+.04*hashv
-                elif kind=='metal':
-                    tone=1+.09*wave+.05*math.cos(2*math.pi*(28*u+v))+.04*hashv
-                elif kind=='skin':
-                    tone=1+.09*wave+.035*hashv
-                else:
-                    tone=1+.16*wave+.075*hashv+.025*math.sin(2*math.pi*(37*u+41*v))
-                pix.extend([srgb(max(0,min(1,c*tone))) for c in base]+[1.0])
-        image=bpy.data.images.new('RTS_'+key+'_basecolor',width=N,height=N,alpha=False)
-        image.colorspace_settings.name='sRGB'
-        image.pixels.foreach_set(pix)
-        image.update()
-        image.pack()
-        node=mat.node_tree.nodes.new('ShaderNodeTexImage')
-        node.image=image
-        node.extension='REPEAT'
-        mat.node_tree.links.new(node.outputs['Color'],bsdf.inputs['Base Color'])
-    log('Generated and packed '+str(len(kinds))+' base-color texture maps')
+    u,v=np.meshgrid(np.arange(N,dtype=np.float32)/N,np.arange(N,dtype=np.float32)/N)
+    tau=2*np.pi
+    def image_node(mat,key,suffix,rgb,space):
+        im=bpy.data.images.new('RTS_'+key+'_'+suffix,width=N,height=N,alpha=False)
+        im.colorspace_settings.name=space
+        rgba=np.ones((N,N,4),dtype=np.float32)
+        rgba[:,:,:3]=np.clip(rgb,0,1)
+        im.pixels.foreach_set(rgba.ravel())
+        im.update();im.pack()
+        n=mat.node_tree.nodes.new('ShaderNodeTexImage');n.image=im;n.extension='REPEAT'
+        return n
+    for index,(key,kind) in enumerate(kinds.items()):
+        mat=MAT[key];bsdf=mat.node_tree.nodes.get('Principled BSDF')
+        base=np.array(bsdf.inputs['Base Color'].default_value[:3],dtype=np.float32)
+        rough=float(bsdf.inputs['Roughness'].default_value)
+        metallic=float(bsdf.inputs['Metallic'].default_value)
+        grain=np.random.default_rng(710+index).random((N,N),dtype=np.float32)-.5
+        broad=.35*np.sin(tau*(2*u+v))+.27*np.cos(tau*(3*u-4*v)+index)+.17*np.sin(tau*(7*u+5*v))
+        if kind=='fabric':
+            detail=.30*np.sin(tau*54*u)*np.cos(tau*54*v)+.18*np.sin(tau*19*v+.7*np.sin(tau*3*u))+.12*grain
+            strength=.25
+        elif kind in ('hair','fiber','wood'):
+            detail=.40*np.sin(tau*(29*u+v)+1.6*np.sin(tau*3*v))+.15*np.cos(tau*61*u)+.10*grain
+            strength=.36
+        elif kind=='metal':
+            detail=.18*np.sin(tau*(35*u+2*v))+.18*grain
+            strength=.16
+        elif kind=='skin':
+            detail=.15*grain+.08*np.sin(tau*(43*u+49*v))
+            strength=.11
+        else:
+            detail=.30*grain+.17*np.cos(tau*(23*u+19*v))+.15*np.sin(tau*(11*u-13*v))
+            strength=.30
+        h=broad*.24+detail
+        tone=np.clip(1+.16*broad+.11*detail,.65,1.25)
+        rgb=np.clip(tone[:,:,None]*base[None,None,:],0,1)
+        srgb=np.where(rgb<=.0031308,12.92*rgb,1.055*np.power(rgb,1/2.4)-.055)
+        c=image_node(mat,key,'basecolor',srgb,'sRGB')
+        mat.node_tree.links.new(c.outputs['Color'],bsdf.inputs['Base Color'])
+        dx=(np.roll(h,-1,axis=1)-np.roll(h,1,axis=1))*strength
+        dy=(np.roll(h,-1,axis=0)-np.roll(h,1,axis=0))*strength
+        normals=np.stack((-dx,-dy,np.ones_like(dx)),axis=2)
+        normals/=np.linalg.norm(normals,axis=2,keepdims=True)
+        n=image_node(mat,key,'normal',normals*.5+.5,'Non-Color')
+        nm=mat.node_tree.nodes.new('ShaderNodeNormalMap');nm.inputs['Strength'].default_value=.65
+        mat.node_tree.links.new(n.outputs['Color'],nm.inputs['Color'])
+        mat.node_tree.links.new(nm.outputs['Normal'],bsdf.inputs['Normal'])
+        rm=np.stack((np.ones_like(h),np.clip(rough+.10*broad+.07*detail,.12,.99),np.full_like(h,metallic)),axis=2)
+        t=image_node(mat,key,'metalrough',rm,'Non-Color')
+        separate=mat.node_tree.nodes.new('ShaderNodeSeparateColor')
+        mat.node_tree.links.new(t.outputs['Color'],separate.inputs['Color'])
+        mat.node_tree.links.new(separate.outputs['Green'],bsdf.inputs['Roughness'])
+        mat.node_tree.links.new(separate.outputs['Blue'],bsdf.inputs['Metallic'])
+    log('Packed base-color, normal and metallic-roughness maps for '+str(len(kinds))+' materials')
 
 def join_and_skin(armature):
     if not PARTS:
@@ -775,6 +829,43 @@ def build_animations(armature_obj):
 # Export and save
 # ---------------------------------------------------------------------------
 
+def correct_ground_contact(arm, mesh):
+    # Vertical correction sampled every frame on actual evaluated skinned geometry.
+    # Not a full foot-locking inverse-kinematics solver.
+    ad=arm.animation_data;sc=bpy.context.scene;root=arm.pose.bones['root']
+    group_ids={g.index for g in mesh.vertex_groups if g.name in ('foot.L','foot.R')}
+    feet=[v.index for v in mesh.data.vertices if any(g.group in group_ids and g.weight>.5 for g in v.groups)]
+    if not feet: raise RuntimeError('No weighted foot vertices')
+    dg=bpy.context.evaluated_depsgraph_get()
+    def low(indices=None):
+        e=mesh.evaluated_get(dg);m=e.to_mesh()
+        try:
+            vs=(m.vertices[i] for i in indices) if indices is not None else iter(m.vertices)
+            return min((e.matrix_world@v.co).z for v in vs)
+        finally: e.to_mesh_clear()
+    report={}
+    for name in REQUIRED_CLIPS:
+        action=bpy.data.actions[name];ad.action=action;ensure_action_slot(arm,action)
+        first,last=[int(round(x)) for x in action.frame_range]
+        original=[]
+        for frame in range(first,last+1):
+            sc.frame_set(frame);bpy.context.view_layer.update()
+            z=low(None if name=='Death' else feet)
+            original.append((frame,tuple(root.location),z))
+        for frame,loc,z in original:
+            sc.frame_set(frame);root.location=loc
+            root.location.y+=.006-z
+            root.keyframe_insert(data_path='location',frame=frame)
+        worst=0.
+        for frame,_,_ in original:
+            sc.frame_set(frame);bpy.context.view_layer.update()
+            worst=max(worst,abs(low(None if name=='Death' else feet)-.006))
+        report[name]={'frames':len(original),'max_root_correction':max(abs(.006-z) for _,_,z in original),
+            'max_ground_height_error':worst,'scope':'full mesh' if name=='Death' else 'foot weighted vertices'}
+        log('Ground sample '+name+': '+str(report[name]))
+    ad.action=bpy.data.actions['Idle'];ensure_action_slot(arm,ad.action);sc.frame_set(1)
+    return {'method':'vertical root correction at integer frames, no horizontal IK','clips':report}
+
 def enable_gltf_exporter():
     if hasattr(bpy.ops.export_scene, "gltf"):
         return
@@ -809,7 +900,7 @@ def export_glb(mesh_obj, armature_obj):
         export_frame_step=1,
     )
 
-def validate_glb(path, blended_vertices):
+def validate_glb(path, blended_vertices, ground_report=None):
     # Inspect the actual exported GLB, rather than assuming export succeeded.
     with open(path, 'rb') as f:
         magic, version, length = struct.unpack('<4sII', f.read(12))
@@ -832,15 +923,18 @@ def validate_glb(path, blended_vertices):
                   and all(animated.get(name, 0) > 0 for name in REQUIRED_CLIPS)
                   and all('JOINTS_0' in p['attributes'] and 'WEIGHTS_0' in p['attributes']
                           for m in data.get('meshes',[]) for p in m['primitives']))
-    passed = passed and len(data.get('images',[])) >= 10 and set(REQUIRED_CLIPS).issubset(clip_names)
+    passed = passed and len(data.get('images',[])) >= 10 and set(REQUIRED_CLIPS).issubset(clip_names) and sum('normalTexture' in m for m in data.get('materials',[]))>=10 and sum('metallicRoughnessTexture' in m.get('pbrMetallicRoughness',{}) for m in data.get('materials',[]))>=10
     report = {
         'status': 'PASS' if passed else 'FAIL',
         'blender_version': bpy.app.version_string,
-        'asset_version': '0.3.1',
+        'asset_version': '0.4.0',
         'blended_vertices_in_blender': blended_vertices,
         'glb_bytes': os.path.getsize(path),
         'triangles': sum(data['accessors'][p['indices']]['count']//3 for m in data.get('meshes',[]) for p in m['primitives'] if 'indices' in p and p.get('mode',4)==4),
         'image_count': len(data.get('images',[])),
+        'normal_map_materials': sum('normalTexture' in m for m in data.get('materials',[])),
+        'metalrough_map_materials': sum('metallicRoughnessTexture' in m.get('pbrMetallicRoughness',{}) for m in data.get('materials',[])),
+        'ground_contact': ground_report,
         'exported_vertices': sum(data['accessors'][p['attributes']['POSITION']]['count'] for m in data.get('meshes',[]) for p in m['primitives']),
         'all_primitives_have_skin_attributes': all('JOINTS_0' in p['attributes'] and 'WEIGHTS_0' in p['attributes'] for m in data.get('meshes',[]) for p in m['primitives']),
         'mesh_count': len(data.get('meshes', [])),
@@ -870,6 +964,14 @@ def main():
     armature = create_armature()
     build_character()
     add_reference_details()
+    # Twist the axe about its shaft, exposing its blade in more than one view.
+    from mathutils import Quaternion
+    origin=Vector((-.76,-.035,1.37));axis=Vector((-.24,-.005,-.56)).normalized()
+    q=Quaternion(axis,math.radians(34))
+    for ob in PARTS:
+        if any(k in ob.name.lower() for k in ('axe ','forged axe','sharpened axe')):
+            for v in ob.data.vertices: v.co=origin+q@(v.co-origin)
+            ob.data.update()
     refine_proportions(armature)
     mesh_obj = join_and_skin(armature)
     add_surface_textures(mesh_obj)
@@ -886,6 +988,7 @@ def main():
     log(f'Mesh weight check passed: {len(mesh_obj.data.vertices)} vertices; {blended_vertices} with blended weights')
     mesh_obj['blended_vertices']=blended_vertices
     build_animations(armature)
+    ground_report=correct_ground_contact(armature,mesh_obj)
 
     scene = bpy.context.scene
     scene.render.fps = 24
@@ -914,7 +1017,7 @@ def main():
     # Export only the skinned mesh and armature; no camera/lights are included.
     export_glb(mesh_obj, armature)
     log("Exported GLB: " + GLB_PATH)
-    validate_glb(GLB_PATH, blended_vertices)
+    validate_glb(GLB_PATH, blended_vertices, ground_report)
     log("DONE. Structural checks passed. Check the output folder.")
 
 if __name__ == "__main__":

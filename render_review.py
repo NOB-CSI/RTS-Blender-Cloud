@@ -42,6 +42,11 @@ def main():
     bpy.context.view_layer.update()
     dg=bpy.context.evaluated_depsgraph_get()
     meshes=[ob for ob in sc.objects if ob.type=='MESH' and not ob.hide_render]
+    character=[o for o in meshes if any(m.type=='ARMATURE' for m in o.modifiers)]
+    if character:
+        for ob in meshes:
+            if ob not in character: ob.hide_render=True
+        meshes=character
     if not meshes: raise RuntimeError('No visible mesh in file')
     pts=[]
     for ob in meshes:
@@ -113,7 +118,7 @@ def main():
     sc.render.resolution_x=320;sc.render.resolution_y=320;sc.cycles.samples=min(a.samples,8)
     q=camera_orientation((-1,-2,.35),(0,0,1))
     cam.rotation_quaternion=q
-    cd.ortho_scale=span*1.58
+    cd.ortho_scale=span*1.50
     cam.location=center+Vector((-1,-2,.35)).normalized()*span*4
     for name in expected:
         if name not in actions:
