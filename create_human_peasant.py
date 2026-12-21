@@ -1211,24 +1211,39 @@ def add_region_paint(mesh):
         return None,None
     def load_asset(slug):
         cache=os.path.join(OUTPUT_DIR,'polyhaven_cache',slug);os.makedirs(cache,exist_ok=True)
-        req=urllib.request.Request('https://api.polyhaven.com/files/'+slug,headers={'User-Agent':'RTS-HumanPeasant/0.7.0 (https://github.com/NOB-CSI/RTS-Blender-Cloud; PBR character assets)'})
-        with urllib.request.urlopen(req,timeout=30) as response:meta=json.load(response)
-        texroot=meta.get('textures') or meta;level=texroot.get('1k') or texroot.get('2k')
-        if level is None:raise RuntimeError('Poly Haven asset has no 1K/2K set: '+slug)
-        names={'diff':('diff','diffuse'),'normal':('nor_gl','nor_dx'),'rough':('rough','roughness'),'ao':('ao',),'disp':('disp','displacement'),'metal':('metal',)}
+        req=urllib.request.Request('https://api.polyhaven.com/files/'+slug,
+            headers={'User-Agent':'RTS-HumanPeasant/0.7.0 (https://github.com/NOB-CSI/RTS-Blender-Cloud; PBR character assets)'})
+        with urllib.request.urlopen(req,timeout=30) as response:files=json.load(response)
+        # Poly Haven /files/{id} is a map-name -> resolution -> format tree:
+        # files["Diffuse"]["1k"]["jpg"]["url"], not files["textures"]["1k"].
+        aliases={'diff':('Diffuse',),'normal':('nor_gl','nor_dx'),'rough':('Rough',),
+                 'ao':('AO',),'disp':('Displacement',),'metal':('Metal',)}
         maps={};used={};normal_type=''
-        for label,aliases in names.items():
-            key,info=get_entry(level,aliases)
-            if not info:continue
-            ext='jpg' if 'jpg' in level.get(key,{}) else ('png' if 'png' in level.get(key,{}) else 'exr')
+        for label,names in aliases.items():
+            selected=None
+            for map_name in names:
+                entry=files.get(map_name)
+                if not isinstance(entry,dict):continue
+                for resolution in ('1k','2k','4k'):
+                    variants=entry.get(resolution)
+                    if not isinstance(variants,dict):continue
+                    for ext in ('jpg','png','exr'):
+                        info=variants.get(ext)
+                        if isinstance(info,dict) and info.get('url'):
+                            selected=(map_name,ext,info);break
+                    if selected:break
+                if selected:break
+            if not selected:continue
+            map_name,ext,info=selected
             local=os.path.join(cache,label+'.'+ext)
             if not os.path.isfile(local) or os.path.getsize(local)<1024:
                 req=urllib.request.Request(info['url'],headers={'User-Agent':'RTS-HumanPeasant/0.7.0 (https://github.com/NOB-CSI/RTS-Blender-Cloud; PBR map download)'})
                 with urllib.request.urlopen(req,timeout=60) as response:raw=response.read(20*1024*1024)
                 with open(local,'wb') as out:out.write(raw)
             maps[label]=read_map(local,non_color=(label!='diff'));used[label]=info['url']
-            if label=='normal':normal_type=key
-        if 'diff' not in maps or 'normal' not in maps or 'rough' not in maps:raise RuntimeError('Missing diffuse/normal/rough maps for '+slug+': '+str(list(maps)))
+            if label=='normal':normal_type=map_name
+        if 'diff' not in maps or 'normal' not in maps or 'rough' not in maps:
+            raise RuntimeError('Missing required Poly Haven Diffuse/nor_gl/Rough maps for '+slug+': '+str(list(maps))+'; API keys='+str(list(files.keys())[:20]))
         used['normal_type']=normal_type
         return maps,{'asset':slug,'license':'CC0','maps':used,'api':'https://api.polyhaven.com/files/'+slug}
     source_maps={};source_report={}

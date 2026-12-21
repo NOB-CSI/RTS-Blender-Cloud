@@ -102,6 +102,8 @@ jobs:
           name: preview-${{ github.run_number }}
           path: |
             output/preview_8_views.jpg
+            output/reference_comparison.json
+            output/reference_silhouette_overlay.jpg
             output/validation_report.json
             output/Human_Peasant_review/review_report.json
             output/source.txt
