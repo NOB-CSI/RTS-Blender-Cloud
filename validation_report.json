@@ -1,13 +1,15 @@
 {
   "status": "PASS",
   "blender_version": "5.3.1",
-  "asset_version": "0.6.1",
+  "asset_version": "0.7.0",
+  "polyhaven_cc0_source_count": 4,
+  "polyhaven_attribution": "3D assets and source textures from Poly Haven (https://polyhaven.com), CC0",
   "blended_vertices_in_blender": 43644,
-  "glb_bytes": 54328324,
-  "triangles": 250788,
-  "image_count": 53,
-  "normal_map_materials": 17,
-  "metalrough_map_materials": 17,
+  "glb_bytes": 62511664,
+  "triangles": 284322,
+  "image_count": 59,
+  "normal_map_materials": 19,
+  "metalrough_map_materials": 19,
   "ground_contact": {
     "method": "vertical root correction at integer frames, no horizontal IK",
     "clips": {
@@ -67,8 +69,8 @@
       },
       "Death": {
         "frames": 41,
-        "max_root_correction": 0.31095500564575196,
-        "max_ground_height_error": 9.308010339749428e-08,
+        "max_root_correction": 0.9203550395965576,
+        "max_ground_height_error": 1.964569091798124e-07,
         "scope": "full mesh"
       }
     }
@@ -119,6 +121,14 @@
         "final_vertices": 14636
       }
     },
+    "reference_detail_layers": {
+      "L0": "six-view reference silhouette",
+      "L1": "face-conforming beard, fitted hands, axe blade and garment panels",
+      "L2": "collar, glove, pouch, knee and boot panel construction",
+      "L3": "hair locks, laurel leaves, stitches, rivets and hardware",
+      "L4": "material-specific CC0 PBR maps with local wear/fold masks",
+      "L5": "armature and ten actions retained"
+    },
     "artist_anatomy": {
       "source": "https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data",
       "license": "CC0; MakeHuman hm08 mesh and morph targets, Data Collection AB / Joel Palmius / Jonas Hauquier",
@@ -127,8 +137,63 @@
       "eyes": "one anatomical eyeball per socket, iris and pupil painted, eyebrows painted on skin"
     },
     "regional_paint": {
-      "method": "six position-dependent material projections; seam, fold, hair-flow and wear masks",
-      "CC0_scans": {}
+      "method": "six-direction atlas with real diffuse, normal-GL, roughness, AO and displacement maps plus local wear masks",
+      "CC0_scans": {
+        "fabric": {
+          "asset": "rough_linen",
+          "license": "CC0",
+          "maps": {
+            "diff": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_diff_1k.jpg",
+            "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_nor_gl_1k.jpg",
+            "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_rough_1k.jpg",
+            "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_ao_1k.jpg",
+            "disp": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_disp_1k.jpg",
+            "metal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_metal_1k.jpg",
+            "normal_type": "nor_gl"
+          },
+          "api": "https://api.polyhaven.com/files/rough_linen"
+        },
+        "leather": {
+          "asset": "brown_leather",
+          "license": "CC0",
+          "maps": {
+            "diff": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_albedo_1k.jpg",
+            "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_nor_gl_1k.jpg",
+            "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_rough_1k.jpg",
+            "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_ao_1k.jpg",
+            "disp": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_disp_1k.jpg",
+            "normal_type": "nor_gl"
+          },
+          "api": "https://api.polyhaven.com/files/brown_leather"
+        },
+        "wood": {
+          "asset": "fine_grained_wood",
+          "license": "CC0",
+          "maps": {
+            "diff": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fine_grained_wood/fine_grained_wood_col_1k.jpg",
+            "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fine_grained_wood/fine_grained_wood_nor_gl_1k.jpg",
+            "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fine_grained_wood/fine_grained_wood_rough_1k.jpg",
+            "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fine_grained_wood/fine_grained_wood_ao_1k.jpg",
+            "normal_type": "nor_gl"
+          },
+          "api": "https://api.polyhaven.com/files/fine_grained_wood"
+        },
+        "metal": {
+          "asset": "metal_plate_02",
+          "license": "CC0",
+          "maps": {
+            "diff": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_diff_1k.jpg",
+            "normal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_nor_gl_1k.jpg",
+            "rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_rough_1k.jpg",
+            "ao": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_ao_1k.jpg",
+            "disp": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_disp_1k.jpg",
+            "metal": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_metal_1k.jpg",
+            "normal_type": "nor_gl"
+          },
+          "api": "https://api.polyhaven.com/files/metal_plate_02"
+        }
+      },
+      "attribution": "3D assets and source textures from Poly Haven (https://polyhaven.com), CC0; live API User-Agent used."
     },
     "authoring_stage_renders": [
       "stage_01_connected_body.png",
@@ -136,10 +201,10 @@
       "stage_03_body_and_clothing.png"
     ]
   },
-  "exported_vertices": 167760,
+  "exported_vertices": 202303,
   "all_primitives_have_skin_attributes": true,
   "mesh_count": 1,
-  "material_count": 19,
+  "material_count": 22,
   "skin_count": 1,
   "joint_count": 18,
   "has_skinned_mesh": true,

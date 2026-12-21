@@ -1,7 +1,7 @@
 {
   "status": "RENDERED",
   "source": "Human_Peasant.glb",
-  "source_sha256": "2acc05fd0daa97f305f77daad6a7cf6646744520f6445488204d3310b4b79522",
+  "source_sha256": "20d30e7732b0d8ccfe64740c4c054262b3f728e3360b46a6cbc3ebc08b022980",
   "blender_version": "5.3.1",
   "engine": "Cycles CPU",
   "pose": "rest pose",
@@ -17,14 +17,14 @@
   ],
   "bounds": [
     [
-      -1.2824400663375854,
-      -0.6454452276229858,
+      -1.4319401979446411,
+      -1.385911226272583,
       -0.006500450428575277
     ],
     [
-      0.9935977458953857,
-      0.43400001525878906,
-      2.700791597366333
+      1.4319403171539307,
+      1.1723706722259521,
+      3.330132007598877
     ]
   ],
   "note": "Actual imported GLB rest-pose renders and sampled skeletal poses; visual quality and continuous motion still require review.",
@@ -35,6 +35,11 @@
     "detail_back_detail.png",
     "detail_belt_gear.png",
     "detail_glove_left.png",
+    "detail_glove_right.png",
+    "detail_tabard_emblem.png",
+    "detail_pouch_detail.png",
+    "detail_boot_profile.png",
+    "detail_axe_profile.png",
     "detail_axe_right.png",
     "detail_boots.png",
     "detail_sole_detail.png"
@@ -267,7 +272,7 @@
           "frame": 41.0
         }
       ],
-      "max_matrix_change": 2.14476220358393,
+      "max_matrix_change": 2.1447626804210884,
       "status": "SAMPLED"
     }
   }

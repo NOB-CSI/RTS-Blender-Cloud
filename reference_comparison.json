@@ -1,0 +1,109 @@
+{
+  "status": "REVIEW_REQUIRED",
+  "metric_scope": "silhouette only; not facial, clothing, texture or artistic acceptance",
+  "reference_source": "\u5947\u5e7b\u5de5\u5320\u516d\u89c6\u56fe\u6a21\u578b\u8f6c\u9762\u56fe.png",
+  "views": {
+    "front": {
+      "iou": 0.6315396113602392,
+      "precision": 0.6605432870822747,
+      "recall": 0.9349930843706777,
+      "reference_pixels": 3615,
+      "model_pixels": 5117,
+      "intersection_pixels": 3380,
+      "render": "01_front.png",
+      "raw_model_bbox": [
+        47,
+        12,
+        465,
+        500
+      ],
+      "reference_bbox": [
+        51,
+        13,
+        447,
+        499
+      ],
+      "raw_width_ratio": 1.0555555555555556,
+      "raw_height_ratio": 1.0041152263374487,
+      "height_alignment_scale": 0.9959016393442623,
+      "status": "MAJOR_MISMATCH"
+    },
+    "back": {
+      "iou": 0.6023511849225602,
+      "precision": 0.6292397660818714,
+      "recall": 0.9337575932889789,
+      "reference_pixels": 3457,
+      "model_pixels": 5130,
+      "intersection_pixels": 3228,
+      "render": "02_back.png",
+      "raw_model_bbox": [
+        47,
+        12,
+        465,
+        500
+      ],
+      "reference_bbox": [
+        84,
+        13,
+        479,
+        499
+      ],
+      "raw_width_ratio": 1.058227848101266,
+      "raw_height_ratio": 1.0041152263374487,
+      "height_alignment_scale": 0.9959016393442623,
+      "status": "MAJOR_MISMATCH"
+    },
+    "left": {
+      "iou": 0.43866893368957977,
+      "precision": 0.46414803392444104,
+      "recall": 0.8887795275590551,
+      "reference_pixels": 2032,
+      "model_pixels": 3891,
+      "intersection_pixels": 1806,
+      "render": "03_left.png",
+      "raw_model_bbox": [
+        69,
+        12,
+        443,
+        500
+      ],
+      "reference_bbox": [
+        186,
+        13,
+        397,
+        500
+      ],
+      "raw_width_ratio": 1.7725118483412323,
+      "raw_height_ratio": 1.002053388090349,
+      "height_alignment_scale": 0.9979508196721312,
+      "status": "MAJOR_MISMATCH"
+    },
+    "right": {
+      "iou": 0.43217893217893216,
+      "precision": 0.4539025006314726,
+      "recall": 0.9003006012024048,
+      "reference_pixels": 1996,
+      "model_pixels": 3959,
+      "intersection_pixels": 1797,
+      "render": "04_right.png",
+      "raw_model_bbox": [
+        69,
+        12,
+        443,
+        500
+      ],
+      "reference_bbox": [
+        130,
+        11,
+        335,
+        501
+      ],
+      "raw_width_ratio": 1.824390243902439,
+      "raw_height_ratio": 0.9959183673469387,
+      "height_alignment_scale": 1.0040983606557377,
+      "status": "MAJOR_MISMATCH"
+    }
+  },
+  "mean_iou": 0.5261846655378278,
+  "note": "IoU is computed after height/bottom alignment; raw ratios expose camera scale and width mismatch."
+}
