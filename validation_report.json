@@ -1,11 +1,11 @@
 {
   "status": "PASS",
   "blender_version": "5.3.1",
-  "asset_version": "0.5.0",
-  "blended_vertices_in_blender": 46684,
-  "glb_bytes": 13852428,
-  "triangles": 217948,
-  "image_count": 51,
+  "asset_version": "0.6.0",
+  "blended_vertices_in_blender": 43644,
+  "glb_bytes": 16236020,
+  "triangles": 242596,
+  "image_count": 53,
   "normal_map_materials": 17,
   "metalrough_map_materials": 17,
   "ground_contact": {
@@ -83,10 +83,10 @@
     },
     "layers": {
       "Skin - visible connected head neck and arms": {
-        "source_faces": 897,
+        "source_faces": 272,
         "surface_offset": 0.0,
         "wall_thickness": 0.0,
-        "final_vertices": 14801
+        "final_vertices": 4720
       },
       "02 Linen shirt - joined torso and sleeves": {
         "source_faces": 468,
@@ -107,23 +107,24 @@
         "final_vertices": 16950
       },
       "05 Leather gloves - shaped from hand skin": {
-        "source_faces": 266,
+        "source_faces": 88,
         "surface_offset": 0.024,
         "wall_thickness": 0.015,
-        "final_vertices": 8980
+        "final_vertices": 3168
       },
       "06 Boots - shaped from calf ankle and foot": {
         "source_faces": 436,
         "surface_offset": 0.041,
         "wall_thickness": 0.022,
         "final_vertices": 14636
-      },
-      "07 Hair scalp and nape": {
-        "source_faces": 255,
-        "surface_offset": 0.035,
-        "wall_thickness": 0.018,
-        "final_vertices": 8746
       }
+    },
+    "artist_anatomy": {
+      "source": "https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj",
+      "license": "CC0; MakeHuman hm08 base mesh, Data Collection AB / Joel Palmius / Jonas Hauquier (2020)",
+      "head_faces": 4222,
+      "hand_faces_each": 1638,
+      "eyes": "one anatomical eyeball per socket, iris and pupil painted, eyebrows painted on skin"
     },
     "authoring_stage_renders": [
       "stage_01_connected_body.png",
@@ -131,10 +132,10 @@
       "stage_03_body_and_clothing.png"
     ]
   },
-  "exported_vertices": 144955,
+  "exported_vertices": 161273,
   "all_primitives_have_skin_attributes": true,
   "mesh_count": 1,
-  "material_count": 20,
+  "material_count": 19,
   "skin_count": 1,
   "joint_count": 18,
   "has_skinned_mesh": true,
