@@ -12,6 +12,9 @@ def args():
     p.add_argument('--input',required=True)
     p.add_argument('--size',type=int,default=512)
     p.add_argument('--samples',type=int,default=16)
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument('--views-only',action='store_true')
+    mode.add_argument('--reuse-views',action='store_true')
     return p.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 
 def camera_orientation(direction, up):
@@ -78,7 +81,16 @@ def main():
     cd.type='ORTHO';cd.ortho_scale=span*1.18;cd.clip_start=max(.0001,span*.0001);cd.clip_end=span*30
     views=[('01_front',(0,-1,0),(0,0,1)),('02_back',(0,1,0),(0,0,1)),('03_left',(-1,0,0),(0,0,1)),('04_right',(1,0,0),(0,0,1)),('05_top',(0,0,1),(0,1,0)),('06_bottom',(0,0,-1),(0,1,0)),('07_front_three_quarter',(-1,-1,.35),(0,0,1)),('08_back_three_quarter',(1,1,.35),(0,0,1))]
     files=[]
+    source_hash=hashlib.sha256(src.read_bytes()).hexdigest()
+    if a.reuse_views:
+        previous=json.loads((out/'review_report.json').read_text(encoding='utf-8'))
+        if previous.get('source_sha256')!=source_hash or previous.get('views')!=[name+'.png' for name,_,_ in views]:
+            raise RuntimeError('Earlier review does not match current GLB')
     for name,d,up in views:
+        if a.reuse_views:
+            p=out/(name+'.png')
+            if not p.is_file() or p.stat().st_size<100:raise RuntimeError('Missing reusable render '+name)
+            files.append(p);continue
         q=camera_orientation(d,up)
         inv=q.inverted()
         projected=[inv@(p-center) for p in pts]
@@ -94,7 +106,12 @@ def main():
         p=out/(name+'.png')
         if not p.is_file() or p.stat().st_size<100: raise RuntimeError('Missing render: '+name)
         files.append(p)
-    report={'status':'RENDERED','source':src.name,'source_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'blender_version':bpy.app.version_string,'engine':'Cycles CPU','pose':'rest pose','views':[p.name for p in files],'bounds':[list(lo),list(hi)],'note':'Rendered actual source geometry; no artistic acceptance claimed.'}
+    report={'status':'RENDERED','source':src.name,'source_sha256':source_hash,'blender_version':bpy.app.version_string,'engine':'Cycles CPU','pose':'rest pose','views':[p.name for p in files],'bounds':[list(lo),list(hi)],'note':'Rendered actual source geometry; no artistic acceptance claimed.'}
+    if a.views_only:
+        report['note']='Early eight-view render only; detailed and animation review not yet executed.'
+        (out/'review_report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+        print('[EARLY REVIEW SUCCESS]',flush=True)
+        return
     # Dedicated optical close-ups, not crops of the full-body render.
     # Coordinates are in Blender world space for this character's known rig.
     closeups=[

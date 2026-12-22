@@ -37,18 +37,68 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y libgl1 libx11-6 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libice6 libfontconfig1
 
-      - name: Download Blender from official server
+      - name: Restore verified Blender download cache
+        id: blender-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/blender-downloads
+          key: blender-dist-${{ runner.os }}-${{ env.BLENDER_VERSION }}-verified-v1
+
+      - name: Download Blender from official server or official mirrors
         shell: bash
         run: |
           set -euo pipefail
-          archive="blender-${BLENDER_VERSION}-linux-x64.tar.xz"
-          base="https://download.blender.org/release/Blender5.3"
-          mkdir -p "$RUNNER_TEMP/blender-dist"
-          curl --fail --location --retry 3 --output "$RUNNER_TEMP/$archive" "$base/$archive"
-          tar -xJf "$RUNNER_TEMP/$archive" --strip-components=1 -C "$RUNNER_TEMP/blender-dist"
-          rm "$RUNNER_TEMP/$archive"
-          echo "$RUNNER_TEMP/blender-dist" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/blender-dist/blender" --version
+          downloads="$RUNNER_TEMP/blender-downloads"
+          dist="$RUNNER_TEMP/blender-dist"
+          mkdir -p "$downloads" "$dist"
+          mirrors=(
+            'https://download.blender.org/release/Blender5.3'
+            'https://mirror.blender.org/release/Blender5.3'
+            'https://ftp.nluug.nl/graphics/blender/release/Blender5.3'
+            'https://ftp.halifax.rwth-aachen.de/blender/release/Blender5.3'
+            'https://mirrors.ocf.berkeley.edu/blender/release/Blender5.3'
+          )
+          verify() {
+            local checksum="$1" archive="$2" expected
+            test -s "$downloads/$archive" && test -s "$downloads/$checksum" || return 1
+            expected=$(awk -v f="$archive" '$2==f || $2=="*"f {print $1; exit}' "$downloads/$checksum")
+            [[ "$expected" =~ ^[0-9a-fA-F]{64}$ ]] || return 1
+            (cd "$downloads" && printf '%s  %s\n' "$expected" "$archive" | sha256sum --check --status)
+          }
+          chosen=''
+          for version in "$BLENDER_VERSION" '5.3.0'; do
+            archive="blender-$version-linux-x64.tar.xz"
+            checksum="blender-$version.sha256"
+            if verify "$checksum" "$archive"; then
+              chosen="$version"; echo "Verified cached Blender $version"; break
+            fi
+            for base in "${mirrors[@]}"; do
+              echo "Trying official distribution: $base/$archive"
+              rm -f "$downloads/$archive" "$downloads/$checksum"
+              if curl --fail --location --silent --show-error --connect-timeout 12 --max-time 30 --retry 1 --output "$downloads/$checksum" "$base/$checksum" &&
+                 curl --fail --location --silent --show-error --connect-timeout 15 --max-time 180 --retry 1 --output "$downloads/$archive" "$base/$archive" &&
+                 verify "$checksum" "$archive"; then
+                chosen="$version"; break
+              fi
+              echo "Mirror unavailable or checksum verification failed: $base"
+              rm -f "$downloads/$archive" "$downloads/$checksum"
+            done
+            if [ -n "$chosen" ]; then break; fi
+          done
+          test -n "$chosen" || { echo 'No verified official Blender distribution available'; exit 1; }
+          if [ "$chosen" != "$BLENDER_VERSION" ]; then
+            echo "::warning::Using verified Blender $chosen because requested $BLENDER_VERSION is unavailable"
+          fi
+          tar -xJf "$downloads/blender-$chosen-linux-x64.tar.xz" --strip-components=1 -C "$dist"
+          echo "$dist" >> "$GITHUB_PATH"
+          "$dist/blender" --version
+
+      - name: Save verified Blender download cache
+        if: steps.blender-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/blender-downloads
+          key: ${{ steps.blender-cache.outputs.cache-primary-key }}
 
       - name: Build model, skeleton and animations
         shell: bash
@@ -64,9 +114,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          blender --background --factory-startup --python-exit-code 1 --python render_review.py -- --input output/Human_Peasant.glb --size 512 --samples 16 2>&1 | tee output/render_log.txt
+          blender --background --factory-startup --python-exit-code 1 --python render_review.py -- --input output/Human_Peasant.glb --size 512 --samples 16 --views-only 2>&1 | tee output/render_log.txt
 
-      - name: Compose preview and compare reference silhouettes
+      - name: Compose early preview and compare reference silhouettes
         shell: bash
         run: |
           set -euo pipefail
@@ -76,6 +126,27 @@ jobs:
           "$RUNNER_TEMP/preview-venv/bin/python" reference_compare.py --root output/Human_Peasant_review --reference assets/reference_silhouettes_96.json --out output/reference_comparison
           printf 'source_commit=%s\nrun_id=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > output/source.txt
           test -s output/preview_8_views.jpg
+
+      - name: Upload early preview for immediate visual review
+        uses: actions/upload-artifact@v4
+        with:
+          name: quick-preview-${{ github.run_number }}
+          path: |
+            output/preview_8_views.jpg
+            output/reference_comparison.json
+            output/reference_silhouette_overlay.jpg
+            output/validation_report.json
+            output/Human_Peasant_review/review_report.json
+            output/source.txt
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Render detail closeups and all ten animation tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          blender --background --factory-startup --python-exit-code 1 --python render_review.py -- --input output/Human_Peasant.glb --size 512 --samples 16 --reuse-views 2>&1 | tee -a output/render_log.txt
+          "$RUNNER_TEMP/preview-venv/bin/python" make_contact_sheet.py
 
       - name: Upload full Blender results and logs
         if: always()
