@@ -4,17 +4,17 @@
   "reference_source": "\u5947\u5e7b\u5de5\u5320\u516d\u89c6\u56fe\u6a21\u578b\u8f6c\u9762\u56fe.png",
   "views": {
     "front": {
-      "iou": 0.6946742502585316,
-      "precision": 0.9139455782312925,
-      "recall": 0.7432918395573997,
+      "iou": 0.7094488188976378,
+      "precision": 0.932712215320911,
+      "recall": 0.7477178423236515,
       "reference_pixels": 3615,
-      "model_pixels": 2940,
-      "intersection_pixels": 2687,
+      "model_pixels": 2898,
+      "intersection_pixels": 2703,
       "render": "01_front.png",
       "raw_model_bbox": [
-        55,
+        64,
         12,
-        457,
+        448,
         500
       ],
       "reference_bbox": [
@@ -23,23 +23,23 @@
         447,
         499
       ],
-      "raw_width_ratio": 1.0151515151515151,
+      "raw_width_ratio": 0.9696969696969697,
       "raw_height_ratio": 1.0041152263374487,
       "height_alignment_scale": 0.9959016393442623,
       "status": "MAJOR_MISMATCH"
     },
     "back": {
-      "iou": 0.6757536041939711,
-      "precision": 0.8780653950953679,
-      "recall": 0.7457332947642464,
+      "iou": 0.7096687314839752,
+      "precision": 0.911449325492909,
+      "recall": 0.7622215794041076,
       "reference_pixels": 3457,
-      "model_pixels": 2936,
-      "intersection_pixels": 2578,
+      "model_pixels": 2891,
+      "intersection_pixels": 2635,
       "render": "02_back.png",
       "raw_model_bbox": [
-        55,
+        64,
         12,
-        457,
+        448,
         500
       ],
       "reference_bbox": [
@@ -48,23 +48,23 @@
         479,
         499
       ],
-      "raw_width_ratio": 1.0177215189873419,
+      "raw_width_ratio": 0.9721518987341772,
       "raw_height_ratio": 1.0041152263374487,
       "height_alignment_scale": 0.9959016393442623,
       "status": "MAJOR_MISMATCH"
     },
     "left": {
-      "iou": 0.6087928464977646,
-      "precision": 0.7147856517935258,
-      "recall": 0.8041338582677166,
+      "iou": 0.6496124031007752,
+      "precision": 0.7535971223021583,
+      "recall": 0.8248031496062992,
       "reference_pixels": 2032,
-      "model_pixels": 2286,
-      "intersection_pixels": 1634,
+      "model_pixels": 2224,
+      "intersection_pixels": 1676,
       "render": "03_left.png",
       "raw_model_bbox": [
-        155,
+        147,
         12,
-        357,
+        365,
         500
       ],
       "reference_bbox": [
@@ -73,23 +73,23 @@
         397,
         500
       ],
-      "raw_width_ratio": 0.957345971563981,
+      "raw_width_ratio": 1.033175355450237,
       "raw_height_ratio": 1.002053388090349,
       "height_alignment_scale": 0.9979508196721312,
       "status": "MAJOR_MISMATCH"
     },
     "right": {
-      "iou": 0.6182019977802442,
-      "precision": 0.7026913372582002,
-      "recall": 0.8371743486973948,
+      "iou": 0.6537867078825348,
+      "precision": 0.7408056042031523,
+      "recall": 0.8476953907815631,
       "reference_pixels": 1996,
-      "model_pixels": 2378,
-      "intersection_pixels": 1671,
+      "model_pixels": 2284,
+      "intersection_pixels": 1692,
       "render": "04_right.png",
       "raw_model_bbox": [
-        155,
+        148,
         12,
-        357,
+        365,
         500
       ],
       "reference_bbox": [
@@ -98,12 +98,12 @@
         335,
         501
       ],
-      "raw_width_ratio": 0.9853658536585366,
+      "raw_width_ratio": 1.0585365853658537,
       "raw_height_ratio": 0.9959183673469387,
       "height_alignment_scale": 1.0040983606557377,
       "status": "MAJOR_MISMATCH"
     }
   },
-  "mean_iou": 0.6493556746826279,
+  "mean_iou": 0.6806291653412307,
   "note": "IoU is computed after height/bottom alignment; raw ratios expose camera scale and width mismatch."
 }
