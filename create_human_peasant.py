@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 RTS Human Peasant - Blender procedural starter
-Target: Blender 5.3.1 (v0.7.2 reference-fit proportions, sculpted brows, facial micro-details and refined gear)
+Target: Blender 5.3.1 (v0.7.3 measured cranial fit, integrated head/neck, fitted gear and forged axe)
 Creates:
   output/Human_Peasant.blend
   output/Human_Peasant.glb
@@ -95,6 +95,9 @@ def create_materials():
     "rope": make_material("Hemp rope", (.48,.29,.095)),
     "wood": make_material("Axe ash wood", (.31,.15,.06)),
     "steel_edge": make_material("Polished steel edge", (.40,.43,.46), .42,.75),
+    "axe_steel": make_material("Forged axe dark steel", (.19,.19,.18), .52,.72),
+    "axe_edge": make_material("Sharpened axe edge", (.36,.37,.37), .39,.83),
+    "axe_rivet": make_material("Old brass axe rivet", (.37,.21,.08), .54,.72),
     }
 
 MAT = {}
@@ -365,7 +368,7 @@ def build_character():
         (1.34,.355,.237,-.005,mix('pelvis','spine',.20)),
         (1.46,.345,.235,-.006,mix('pelvis','spine',.55)),
         (1.58,.390,.265,-.005,'spine'),(1.70,.448,.288,-.006,mix('spine','chest',.65)),
-        (1.82,.478,.291,0,'chest'),(1.94,.456,.265,.007,'chest'),
+        (1.82,.505,.291,0,'chest'),(1.94,.483,.272,.007,'chest'),
         (2.035,.370,.220,.012,'chest'),(2.10,.218,.155,.004,mix('chest','neck',.65)),
         (2.18,.135,.122,0,'neck'),(2.22,.140,.125,-.008,mix('neck','head',.70)),
         (2.245,.176,.146,-.025,'head'),(2.28,.202,.168,-.018,'head'),
@@ -448,8 +451,8 @@ def build_character():
           ((sign*.557,-.003,1.79),.176,.178,up,'sleeve'),
           ((sign*.611,-.004,1.70),.152,.156,mix(up,fore,.24),'sleeve'),
           ((sign*.65,-.009,1.65),.142,.145,mix(up,fore,.50),'arm'),
-          ((sign*.699,-.025,1.573),.171,.164,mix(up,fore,.82),'arm'),
-          ((sign*.755,-.024,1.49),.146,.147,fore,'arm'),
+          ((sign*.699,-.025,1.573),.187,.183,mix(up,fore,.82),'arm'),
+          ((sign*.755,-.024,1.49),.157,.161,fore,'arm'),
           ((sign*.795,-.020,1.405),.111,.113,mix(fore,hand,.12),'glove'),
           ((sign*.83,-.024,1.34),.087,.092,mix(fore,hand,.50),'glove'),
           ((sign*.87,-.040,1.265),.109,.115,mix(fore,hand,.87),'glove'),
@@ -665,6 +668,12 @@ def build_character():
         for ids in ([i*13 for i in range(13)],[i*13+12 for i in range(13)],list(range(156,169))):
             path_tube('Woven gold apron edge',[verts[i] for i in ids],.019,'gold','pelvis')
     apron(-1);apron(1)
+    for sign in (-1,1):
+        for flip in (-1,1):
+            vs=[(sign*.18,flip*.34,1.43),(sign*.40,flip*.295,1.43),(sign*.48,flip*.29,.99),(sign*.24,flip*.36,.94)]
+            side_panel=make_mesh('Tailored side tunic panel',vs,[(0,1,2,3)],['pelvis']*4,'blue')
+            activate(side_panel);m=side_panel.modifiers.new('Cloth thickness','SOLIDIFY');m.thickness=.024;bpy.ops.object.modifier_apply(modifier=m.name);PARTS.append(side_panel)
+            path_tube('Side panel woven gold hem',[vs[1],vs[2],vs[3]],.013,'gold','pelvis')
     # Layered belt and leather cuff surfaces are functional accessories.
     rings_z('Leather waist belt',0,0,[(1.365,.414,.321,0,'pelvis'),(1.38,.429,.332,0,'pelvis'),(1.47,.429,.332,0,'pelvis'),(1.485,.414,.321,0,'pelvis')],'leather',48)
     # Open-frame buckle built from a single rounded rectangular outline.
@@ -676,10 +685,10 @@ def build_character():
                 cz+h*.5*math.copysign(abs(math.sin(a))**.42,math.sin(a))))
         path_tube(name,pts,.016,'metal',bone)
         path_tube(name+' pin',[(cx-w*.32,cy-.014,cz),(cx+w*.37,cy-.014,cz)],.008,'metal',bone)
-    buckle('Open steel belt buckle',0,-.361,1.425,.16,.12,'pelvis')
+    buckle('Open steel belt buckle',0,-.361,1.425,.195,.155,'pelvis')
     for sign,side in [(1,'L'),(-1,'R')]:
         x=sign*.331;sh='shin.'+side;ft='foot.'+side
-        rings_z('Flared turned-down boot cuff',x,0,[(.39,.198,.208,0,sh),(.42,.205,.216,0,sh),(.54,.187,.195,0,sh),(.59,.174,.184,0,sh)],'boots',40)
+        rings_z('Flared turned-down boot cuff',x,0,[(.398,.225,.224,0,sh),(.424,.230,.231,0,sh),(.53,.204,.210,0,sh),(.607,.187,.190,0,sh),(.626,.182,.188,0,sh)],'leather',48)
         # Leather outsole follows an organic footprint, distinct from the boot upper.
         rings_z('Rounded outsole',x,-.113,[(.004,.194,.259,0,ft),(.022,.211,.278,0,ft),(.067,.214,.279,0,ft),(.080,.205,.269,0,ft)],'sole',40)
         for k in range(6):
@@ -696,23 +705,23 @@ def build_character():
              [(0,.174,.176,(0,0,0),up),(.18,.185,.188,(0,0,0),up),
               (.67,.164,.167,(0,0,0),mix(up,lo,.25)),(.95,.161,.163,(0,0,0),mix(up,lo,.43)),(1,.149,.151,(0,0,0),mix(up,lo,.45))],'shirt_shadow',36)
     # Slightly smaller rounded work pouches, with layered flap and compact clasp.
-    for x,y in [(.37,-.256),(-.33,.26)]:
-        rings_z('Soft leather satchel',x,y,[(1.055,.112,.070,0,'pelvis'),(1.075,.139,.087,0,'pelvis'),
-             (1.245,.143,.091,0,'pelvis'),(1.355,.126,.078,0,'pelvis')],'leather',32)
+    for x,y in [(.39,-.256),(-.34,.26)]:
+        rings_z('Soft leather satchel',x,y,[(1.015,.129,.079,0,'pelvis'),(1.055,.162,.100,0,'pelvis'),
+             (1.27,.168,.109,0,'pelvis'),(1.40,.147,.091,0,'pelvis')],'leather',32)
         flip=-1 if y<0 else 1
-        plate('Leather satchel flap',[(x-.128,y+flip*.090,1.345),(x+.128,y+flip*.090,1.345),
-             (x+.118,y+flip*.110,1.225),(x+.052,y+flip*.118,1.195),(x-.110,y+flip*.110,1.235)],.018,'leather_light','pelvis')
-        buckle('Satchel clasp',x+.043,y+flip*.135,1.225,.045,.074,'pelvis')
+        plate('Leather satchel flap',[(x-.155,y+flip*.105,1.38),(x+.155,y+flip*.105,1.38),
+             (x+.143,y+flip*.125,1.23),(x+.065,y+flip*.135,1.19),(x-.132,y+flip*.125,1.24)],.018,'leather_light','pelvis')
+        buckle('Satchel clasp',x+.052,y+flip*.151,1.22,.060,.104,'pelvis')
     # Rope is modeled as three helical strands along an oval coil.
     for k in range(3):
         for strand in range(3):
             pts=[]
             for j in range(193):
                 t=2*math.pi*j/192;h=18*t+2*math.pi*strand/3
-                rx=.075+.016*k;rz=.120+.012*k
+                rx=.086+.018*k;rz=.161+.014*k
                 pts.append((-.375+(rx+.012*math.cos(h))*math.cos(t),
                     -.347-.013*k+.014*math.sin(h),1.205+(rz+.012*math.cos(h))*math.sin(t)))
-            path_tube('Braided hemp rope',pts,.009,'rope','pelvis')
+            path_tube('Braided hemp rope',pts,.011,'rope','pelvis')
     # Raised hammer/anvil insignia with individually modeled laurel leaves.
     def emblem_poly(name,xz,flip=-1):
         pts=[tuple(fit((x,flip*.55,z),.014)) for x,z in xz]
@@ -742,11 +751,11 @@ def build_character():
         zz=2.475+(y-ec[1])*.176
         xx=x*(.108/ec[0])
         xx=math.copysign(min(abs(xx),.175)+max(0,abs(xx)-.175)*.63,xx)
-        yy=-.174-(z-ec[2])*.295
+        yy=-.125-(z-ec[2])*.210
         if z>.8:
             yy-=.024*math.exp(-((abs(xx)-.115)/.073)**2-((zz-2.522)/.030)**2)
-            yy-=.038*math.exp(-(xx/.061)**2-((zz-2.414)/.078)**2)
-            yy-=.018*math.exp(-(xx/.034)**2-((zz-2.382)/.025)**2)
+            yy-=.010*math.exp(-(xx/.061)**2-((zz-2.414)/.078)**2)
+            yy-=.006*math.exp(-(xx/.034)**2-((zz-2.382)/.025)**2)
         return Vector((xx,yy,zz))
     hv=[head_map(p) for p in anatomical['head']['v']]
     def refined(name,vertices,faces,material,bone,levels=1):
@@ -756,6 +765,9 @@ def build_character():
         return ob
     headob=refined('Artist topology - ears lips lids and nose',hv,anatomical['head']['f'],'face_skin','head')
     stash(headob,'SOURCE - artist facial topology CC0')
+    # Bridge the actual head's lower rim into the original neck. Overlap both
+    # meshes so that head turns do not expose the collar/head separation.
+    rings_z('Anatomical neck bridge',0,.012,[(2.105,.146,.125,0,'neck'),(2.175,.143,.133,0,'neck'),(2.235,.171,.160,.012,mix('neck','head',.65)),(2.295,.186,.175,.012,'head')],'skin',40)
     for sign in [-1,1]:
         ev=[head_map((sign*p[0],p[1],p[2]))+Vector((0,-.012,0)) for p in anatomical['eye']['v']]
         ef=anatomical['eye']['f'] if sign==1 else [list(reversed(q)) for q in anatomical['eye']['f']]
@@ -796,7 +808,7 @@ def build_character():
     center=Vector((0,.025,2.49))
     for i in hi:
         p=hv[i];a=math.atan2(p.x,p.y-.025)
-        d=.024+.006*math.cos(21*a+5*p.z)+.004*math.sin(37*a+15*p.z)
+        d=.018+.004*math.cos(21*a+5*p.z)+.0025*math.sin(37*a+15*p.z)
         v=p+(p-center).normalized()*d;v.z=min(v.z,2.565);hverts.append(v)
     ob=refined('Connected sculpted scalp and nape',hverts,[[hm[i] for i in q] for q in hf],'hair','head')
     activate(ob);mod=ob.modifiers.new('Hair volume','SOLIDIFY');mod.thickness=.008;mod.thickness_clamp=.7;bpy.ops.object.modifier_apply(modifier=mod.name)
@@ -837,7 +849,7 @@ def build_character():
         lip.append(tuple(face_surface_point(x,z,.003)))
     tapered_path_tube('Upper lip vermilion crease',lip,[.08]+[.6]*15+[.08],'face_crease','head',.0015)
     # Face-conforming beard volume with a cheek taper and pointed chin.
-    beard_knots=[(0,.145,.103,-.116,2.355),(.22,.193,.137,-.132,2.300),(.48,.180,.132,-.142,2.205),(.76,.098,.083,-.150,2.120),(1,.012,.018,-.155,2.065)]
+    beard_knots=[(0,.178,.104,-.116,2.385),(.22,.215,.137,-.124,2.328),(.48,.207,.138,-.132,2.249),(.76,.149,.108,-.139,2.179),(1,.038,.035,-.151,2.131)]
     def beard_shape(t):
         k=min(len(beard_knots)-2,int(t*(len(beard_knots)-1)));f=t*(len(beard_knots)-1)-k
         return tuple((1-f)*a+f*b for a,b in zip(beard_knots[k][1:],beard_knots[k+1][1:]))
@@ -845,7 +857,7 @@ def build_character():
     for j in range(rowsN):
         t=j/(rowsN-1);rx,ry,cy,z0=beard_shape(t)
         for i in range(n):
-            a=2*math.pi*i/n;front=max(0.,-math.sin(a));top_shape=(-.043*front**2.2+.018*abs(math.cos(a)))*(1-t)**1.4
+            a=2*math.pi*i/n;front=max(0.,-math.sin(a));top_shape=(-.048*front**2.2+.027*abs(math.cos(a)))*(1-t)**1.4
             x=rx*math.cos(a)*(1-.20*max(0.,t-.78)/.22);z=z0+top_shape+.006*math.sin(7*a+4*t)*(1-t);y=cy+ry*math.sin(a)
             if front>.08 and z>2.16:
                 hit,normal,idx,dist=facial_bvh.ray_cast(Vector((x,-1.0,z)),Vector((0,1,0)))
@@ -855,41 +867,86 @@ def build_character():
         for i in range(n):
             a=j*n+i;b=j*n+(i+1)%n;bf.append((a,b,b+n,a+n))
     bf.extend([tuple(reversed(range(n))),tuple(range((rowsN-1)*n,rowsN*n))])
-    PARTS.append(make_mesh('Sculpted beard volume - cheekline and pointed chin',bv,bf,['head']*len(bv),'hair'))
-    def beard_front_y(x,z):
-        t=max(0.,min(1.,(2.355-z)/.29));rx,ry,cy,z0=beard_shape(t)
-        return cy-ry*math.sqrt(max(.04,1-(x/max(.02,rx))**2))-.020
-    for k in range(17):
-        x0=-.145+k*.0181;pts=[]
-        for j in range(6):
-            t=j/5;z=2.322-.220*t-.010*abs(x0)/.15;x=x0*(1+.10*t)+.002*math.sin(7*t+k*.8)
-            pts.append((x,beard_front_y(x,z),z))
-        tapered_path_tube('Individual beard lock '+str(k),pts,[.12,.55,1,.75,.35,.02],'hair_light' if k%4==0 else 'hair','head',.0028)
+    beard=make_mesh('Sculpted beard volume - cheekline and rounded chin',bv,bf,['head']*len(bv),'hair')
+    PARTS.append(beard)
+    beard_bvh=BVHTree.FromPolygons([v.co.copy() for v in beard.data.vertices],
+                 [tuple(p.vertices) for p in beard.data.polygons])
+    # Short curved locks are projected onto the actual beard, not floating
+    # vertical tubes calculated from a separate approximate ellipsoid.
+    for k in range(31):
+        t0=k/30
+        x0=-.183+.366*t0
+        for tier in (0,1):
+            pts=[]
+            for j in range(9):
+                t=j/8
+                z=2.343-.082*tier-(.086+.025*math.cos(8*t0))*t
+                x=x0*(1-.28*t-.19*tier)+.012*math.sin(3.4*t+k*.53)
+                hit,norm,_,_=beard_bvh.ray_cast(Vector((x,-1,z)),Vector((0,1,0)))
+                if hit is not None:pts.append(tuple(hit+norm*.0020))
+            if len(pts)>3:
+                radii=[max(.02,math.sin(math.pi*j/(len(pts)-1))) for j in range(len(pts))]
+                tapered_path_tube('Curved beard lock '+str(k)+' '+str(tier),pts,radii,'hair_light' if k%7==0 else 'hair','head',.003)
     for sign in (-1,1):
-        moustache=[(sign*.010,-.265,2.352),(sign*.042,-.277,2.365),(sign*.080,-.270,2.357),(sign*.116,-.247,2.337),(sign*.133,-.230,2.321)]
-        tapered_path_tube('Swept moustache '+str(sign),moustache,[.10,1,.92,.55,.02],'hair_light','head',.004)
-        sideburn=[(sign*.157,-.030,2.475),(sign*.175,-.050,2.438),(sign*.177,-.072,2.393),(sign*.164,-.091,2.352)]
-        tapered_path_tube('Layered sideburn '+str(sign),sideburn,[.15,1,.75,.03],'hair','head',.004)
-    cap=rings_z('Tailored work cap',0,.004,[(2.515,.235,.208,0,'head'),(2.54,.257,.222,0,'head'),
-        (2.579,.260,.223,0,'head'),(2.616,.246,.212,0,'head'),(2.651,.194,.168,0,'head'),(2.671,.075,.067,0,'head')],'cap',64)
+        pts=[]
+        for j in range(13):
+            t=j/12
+            x=sign*(.011+.143*t)
+            z=2.365+.013*math.sin(t*math.pi)-.048*t*t
+            hit,norm,_,_=facial_bvh.ray_cast(Vector((x,-1,z)),Vector((0,1,0)))
+            bh,bn,_,_=beard_bvh.ray_cast(Vector((x,-1,z)),Vector((0,1,0)))
+            hits=[p for p in (hit,bh) if p is not None]
+            if hits:
+                p=min(hits,key=lambda v:v.y)
+                pts.append((p.x,p.y-.004,p.z))
+        if len(pts)>3:
+            tapered_path_tube('Curved thick moustache '+str(sign),pts,
+                [max(.04,math.sin(math.pi*j/(len(pts)-1))**.65) for j in range(len(pts))],'hair','head',.012)
+    # Cap derives its envelope from the actual mapped cranium. A conservative
+    # elliptical envelope encloses each upper-head slice, including the back.
+    cap_z=2.535
+    top=[p for p in hv if p.z>=cap_z-.018]
+    cap_cy=(max(p.y for p in top)+min(p.y for p in top))*.5
+    cap_rx=max(abs(p.x) for p in top)+.023
+    cap_ry=max(abs(p.y-cap_cy) for p in top)+.023
+    factor=max(math.sqrt((p.x/cap_rx)**2+((p.y-cap_cy)/cap_ry)**2) for p in top)
+    cap_rx*=max(1.,factor)*1.04;cap_ry*=max(1.,factor)*1.04
+    cap_top=max(p.z for p in top)+.048
+    cap=rings_z('Fitted full crown linen work cap',0,cap_cy,[
+        (cap_z-.010,cap_rx*.96,cap_ry*.96,0,'head'),
+        (cap_z+.013,cap_rx,cap_ry,0,'head'),
+        (cap_z+.060,cap_rx*1.015,cap_ry*1.015,0,'head'),
+        (cap_top-.038,cap_rx*.94,cap_ry*.94,0,'head'),
+        (cap_top-.012,cap_rx*.70,cap_ry*.70,0,'head'),
+        (cap_top,cap_rx*.22,cap_ry*.22,0,'head')],'cap',64)
     for v in cap.data.vertices:
-        x,y,z=v.co;a=math.atan2(y-.004,x);f=1+.025*math.cos(8*a+.7)*max(0.,z-2.55)/.15
-        v.co.x*=f;v.co.y=.004+(y-.004)*f;v.co.z+=.007*math.cos(8*a)*math.exp(-((z-2.65)/.065)**2)
-    activate(cap);mod=cap.modifiers.new('Tailored cap smoothing','SUBSURF');mod.levels=1;bpy.ops.object.modifier_apply(modifier=mod.name)
-    rings_z('Cap lower seam band',0,0,[(2.515,.244,.216,0,'head'),(2.522,.255,.228,0,'head'),(2.548,.257,.228,0,'head')],'cap_shadow',48)
+        x,y,z=v.co;ang=math.atan2((y-cap_cy)/cap_ry,x/cap_rx)
+        v.co.x*=1+.008*math.cos(8*ang)
+        v.co.y=cap_cy+(v.co.y-cap_cy)*(1+.008*math.cos(8*ang))
+    activate(cap);mod=cap.modifiers.new('Soft tailored crown','SUBSURF');mod.levels=1;bpy.ops.object.modifier_apply(modifier=mod.name)
+    rings_z('Fitted cap band',0,cap_cy,[(cap_z-.017,cap_rx*.973,cap_ry*.973,0,'head'),
+        (cap_z-.008,cap_rx*1.006,cap_ry*1.006,0,'head'),(cap_z+.023,cap_rx*1.007,cap_ry*1.007,0,'head')],'cap_shadow',64)
+    cap_seam=[(cap_rx*1.009*math.cos(2*math.pi*j/128),cap_cy+cap_ry*1.009*math.sin(2*math.pi*j/128),cap_z+.017) for j in range(129)]
+    path_tube('Fitted cap band stitched edge',cap_seam,.0022,'cap_shadow','head')
+    layer_report['cranial_fit']={'crown_center_y':cap_cy,'crown_radius_x':cap_rx,'crown_radius_y':cap_ry,'crown_top':cap_top,'head_top':max(p.z for p in top)}
     # Small tailored collar leaves close to the neck, not oversized panels.
     for sign in (-1,1):
         vv=[(sign*.052,-.178,2.173),(sign*.148,-.194,2.150),(sign*.171,-.239,2.104),(sign*.111,-.270,2.066),(sign*.052,-.226,2.112)]
         ob=make_mesh('Small tailored linen collar '+str(sign),vv,[(0,1,2,3,4)],['chest']*len(vv),'shirt')
         activate(ob);mod=ob.modifiers.new('Collar cloth thickness','SOLIDIFY');mod.thickness=.014;bpy.ops.object.modifier_apply(modifier=mod.name)
         mod=ob.modifiers.new('Collar softened edge','BEVEL');mod.width=.006;mod.segments=3;bpy.ops.object.modifier_apply(modifier=mod.name);PARTS.append(ob)
-    # Cap band seam and rear hair clumps; the brim now overlaps the forehead.
-    cap_seam=[(.252*math.cos(2*math.pi*j/96),.004+.221*math.sin(2*math.pi*j/96),2.548) for j in range(97)]
-    path_tube('Cap continuous lower seam',cap_seam,.0025,'cap_shadow','head')
+    # Nape strands follow the actual rear surface rather than guessed positions.
     for sign in (-1,1):
-        for k in range(4):
-            x=sign*(.045+.037*k);strand=[(x,.13,2.548),(x+sign*.006,.165,2.505),(x+sign*.010,.185,2.455),(x+sign*.014,.173,2.390),(x+sign*.018,.145,2.350)]
-            tapered_path_tube('Back hair lock '+str(sign)+' '+str(k),strand,[.08,.8,1,.65,.02],'hair_light' if k%3==0 else 'hair','head',.005)
+        for k in range(8):
+            pts=[]
+            for j in range(9):
+                t=j/8;x=sign*(.018+.021*k+.012*math.sin(3*t+k))
+                z=2.526-.165*t+.008*math.cos(k)
+                hit,norm,_,_=facial_bvh.ray_cast(Vector((x,1,z)),Vector((0,-1,0)))
+                if hit is not None:pts.append(tuple(hit+norm*.023))
+            if len(pts)>3:
+                tapered_path_tube('Nape contour hair '+str(sign)+' '+str(k),pts,
+                    [max(.03,math.sin(math.pi*j/(len(pts)-1))) for j in range(len(pts))],'hair','head',.004)
     # Glove finger/palm seam detail, with the dark glove leather as its own material.
     for sign,side in [(1,'L'),(-1,'R')]:
         stitch_dashes('Glove palm seam '+side,[(sign*.790,-.118,1.270),(sign*.835,-.145,1.285),(sign*.885,-.142,1.275),(sign*.925,-.118,1.252)],.020,.009,.0018,'thread','hand.'+side)
@@ -919,40 +976,58 @@ def build_character():
         toeob=plate('Layered boot toe cap '+side,toe,.018,'leather_light','foot.'+side)
         activate(toeob);mod=toeob.modifiers.new('Toe cap edge bevel','BEVEL');mod.width=.009;mod.segments=3;bpy.ops.object.modifier_apply(modifier=mod.name)
         stitch_dashes('Boot toe cap stitches '+side,toe+[toe[0]],.020,.009,.0015,'thread','foot.'+side)
-    visor=[(-.155,-.205,2.532),(-.112,-.265,2.516),(0,-.282,2.510),(.112,-.265,2.516),(.155,-.205,2.532)]
-    vis=plate('Soft work cap front visor',visor,.026,'cap_shadow','head')
-    activate(vis);mod=vis.modifiers.new('Visor rounded edge','BEVEL');mod.width=.012;mod.segments=3;bpy.ops.object.modifier_apply(modifier=mod.name)
     layer_report['reference_detail_layers']={'L0':'six-view reference silhouette','L1':'face-conforming beard, fitted hands, axe blade and garment panels',
         'L2':'collar, glove, pouch, knee and boot panel construction','L3':'hair locks, laurel leaves, stitches, rivets and hardware',
         'L4':'material-specific CC0 PBR maps with local wear/fold masks','L5':'armature and ten actions retained'}
     layer_report['artist_anatomy']={'source':anatomical['source'],'license':anatomical['license'],
         'head_faces':len(anatomical['head']['f']),'hand_faces_each':len(anatomical['hand']['f']),
         'eyes':'one anatomical eyeball per socket, iris and pupil painted, eyebrows painted on skin'}
-    # Broad forged hatchet with a shaped cutting edge and wrapped ash haft.
-    grip=Vector((-.89,-.085,1.30));socket=Vector((-1.10,-.43,.81))
-    rod('Axe ash haft - tapered',grip,socket,.038,'wood','hand.R',.027)
-    shaft_axis=(socket-grip).normalized();shaft_u=Vector((0,1,0));shaft_u=(shaft_u-shaft_axis*shaft_u.dot(shaft_axis)).normalized();shaft_v=shaft_axis.cross(shaft_u).normalized()
-    for strand in range(2):
-        pts=[]
-        for j in range(81):
-            t=.08+.25*j/80;ang=2*math.pi*(15*t+strand*.5)
-            pts.append(tuple(grip.lerp(socket,t)+.034*(shaft_u*math.cos(ang)+shaft_v*math.sin(ang))))
-        path_tube('Axe leather grip wrap '+str(strand),pts,.0035,'leather_light','hand.R')
-    blade_outline=[(-1.22+(x+1.22)*1.25,y,.76+(z-.76)*1.15) for x,y,z in [(-1.045,-.438,.902),(-1.150,-.438,.958),(-1.245,-.438,.947),(-1.318,-.438,.888),(-1.365,-.438,.800),(-1.369,-.438,.704),(-1.341,-.438,.620),(-1.305,-.438,.565),(-1.270,-.438,.572),(-1.235,-.438,.635),(-1.178,-.438,.720),(-1.105,-.438,.790)]]
-    blade=plate('Forged broad axe blade',blade_outline,.078,'metal','hand.R')
-    activate(blade);mod=blade.modifiers.new('Forged blade bevels','BEVEL');mod.width=.014;mod.segments=4;bpy.ops.object.modifier_apply(modifier=mod.name)
-    edge_outline=[(-1.22+(x+1.22)*1.25,y,.76+(z-.76)*1.15) for x,y,z in [(-1.318,-.454,.888),(-1.365,-.454,.800),(-1.369,-.454,.704),(-1.341,-.454,.620),(-1.305,-.454,.565),(-1.287,-.454,.585),(-1.322,-.454,.660),(-1.343,-.454,.746),(-1.340,-.454,.826)]]
-    edge=plate('Sharpened steel cutting edge',edge_outline,.012,'steel_edge','hand.R')
-    activate(edge);mod=edge.modifiers.new('Cutting edge micro bevel','BEVEL');mod.width=.004;mod.segments=2;bpy.ops.object.modifier_apply(modifier=mod.name)
-    socket_axis=(socket-grip).normalized();rod('Axe forged socket collar',socket-socket_axis*.052,socket+socket_axis*.055,.050,'metal','hand.R',.044)
-    ell('Axe socket rivet',(-1.118,-.490,.835),(.018,.009,.018),'steel_edge','hand.R',16)
-    for side in (-1,1):
-        grain=[]
-        for j in range(17):
-            t=.18+.62*j/16;grain.append(tuple(grip.lerp(socket,t)+shaft_u*(side*.020)+shaft_v*.018))
-        tapered_path_tube('Axe haft wood grain '+str(side),grain,[.08,.35,.45,.38,.18,.05]+[.04]*11,'wood','hand.R',.0018)
+    # Work axe: reference has a rectangular poll, narrow neck and a heavy
+    # flaring blade. Use a local plane rotated around the vertical axis so
+    # the actual blade is visible from front AND side; no checkerboard metal.
+    grip=Vector((-.88,-.078,1.255));socket=Vector((-1.11,-.385,.825))
+    axis=(socket-grip).normalized()
+    rod('Axe ash haft',grip-axis*.095,socket+axis*.035,.035,'wood','hand.R',.028)
+    # Local U points toward the outside of the worker; V is vertical.
+    U=Vector((-.78,-.626,0)).normalized();N=Vector((-U.y,U.x,0));VZ=Vector((0,0,1))
+    def ap(u,z,n=0):return tuple(socket+U*u+VZ*z+N*n)
+    # Central body perimeter, clockwise in the U/Z plane.
+    outline=[(-.085,.115),(.065,.115),(.101,.065),(.126,-.030),(.195,-.123),
+             (.278,-.255),(.208,-.298),(.116,-.294),(.024,-.155),(-.029,-.064),(-.083,-.047)]
+    # Each outer edge vertex receives a narrow sharpened wedge, while the
+    # socket and poll retain genuine 3D mass.
+    nv=len(outline);verts=[]
+    for sign in (-1,1):
+        for i,(u,z) in enumerate(outline):
+            thickness=.007 if i in (5,6,7) else (.024 if i in (4,8) else .046)
+            verts.append(ap(u,z,sign*thickness))
+    faces=[tuple(reversed(range(nv))),tuple(range(nv,2*nv))]
+    faces += [(i,(i+1)%nv,(i+1)%nv+nv,i+nv) for i in range(nv)]
+    blade=make_mesh('Forged asymmetric axe body and wedge',verts,faces,['hand.R']*len(verts),'axe_steel')
+    blade.data.materials.append(MAT['axe_edge'])
+    for i,p in enumerate(blade.data.polygons):
+        p.use_smooth=False
+        if i in (6,7,8,9):p.material_index=1
+    activate(blade);m=blade.modifiers.new('Small forged edge bevel','BEVEL');m.width=.006;m.segments=3;bpy.ops.object.modifier_apply(modifier=m.name);PARTS.append(blade)
+    # Bright edge strips on the two broad blade faces, tapered to cutting edge.
+    for sign in (-1,1):
+        strip=[ap(.195,-.123,sign*.025),ap(.278,-.255,sign*.008),ap(.208,-.298,sign*.008),
+               ap(.116,-.294,sign*.008),ap(.105,-.265,sign*.018),ap(.185,-.265,sign*.018),ap(.244,-.237,sign*.018)]
+        ob=make_mesh('Sharpened bevel face '+str(sign),strip,[tuple(range(len(strip)))],['hand.R']*len(strip),'axe_edge');PARTS.append(ob)
+    # Rectangular forged poll, thickness aligned to the blade plane.
+    poll_outline=[(-.092,.123),(.074,.123),(.091,.055),(.064,-.034),(-.091,-.034)]
+    pv=[ap(u,z,sign*.066) for sign in (-1,1) for u,z in poll_outline];pn=len(poll_outline)
+    pf=[tuple(reversed(range(pn))),tuple(range(pn,2*pn))]+[(i,(i+1)%pn,(i+1)%pn+pn,i+pn) for i in range(pn)]
+    poll=make_mesh('Forged axe socket and rectangular poll',pv,pf,['hand.R']*len(pv),'axe_steel')
+    activate(poll);m=poll.modifiers.new('Poll edge bevel','BEVEL');m.width=.009;m.segments=3;bpy.ops.object.modifier_apply(modifier=m.name);PARTS.append(poll)
+    for sign in (-1,1):
+        a=Vector(ap(-.012,.042,sign*.065));b=a+N*sign*.008
+        rod('Brass poll rivet '+str(sign),a,b,.019,'axe_rivet','hand.R',.017)
     # The archive is deliberately not selected or exported to GLB.
     stash(tabard,'02_BODY-FITTED TABARD - finished surface')
+    # Preserve editable named parts, including small details, before the runtime join.
+    for part in list(PARTS):
+        stash(part,'FINAL PART - '+part.name)
     log('Anatomical topology and layers: '+json.dumps(layer_report))
     return layer_report
 
@@ -1655,7 +1730,7 @@ def validate_glb(path, blended_vertices, ground_report=None, sculpt_report=None)
     report = {
         'status': 'PASS' if passed else 'FAIL',
         'blender_version': bpy.app.version_string,
-        'asset_version': '0.7.2',
+        'asset_version': '0.7.3',
         'polyhaven_cc0_source_count': len(pbr_sources),
         'polyhaven_attribution': '3D assets and source textures from Poly Haven (https://polyhaven.com), CC0',
         'blended_vertices_in_blender': blended_vertices,
